@@ -111,9 +111,7 @@ h1, h2, p { margin: 0; }
 .map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; }
 .map-legend i.ex { background: var(--emerald); }
 .map-legend i.its { background: var(--amber); }
-.map-legend i.gg { background: #0E84FF; }
-.map-legend i.seoul { background: #8B5CF6; }
-.map-legend i.daegu { background: #F43F5E; }
+.map-legend i.city { background: #0E84FF; }
 .map-fab {
   position: absolute; right: 12px; bottom: 26px; z-index: 450;
   width: 42px; height: 42px; border-radius: 50%;
@@ -183,23 +181,28 @@ h1, h2, p { margin: 0; }
 }
 .segmented::-webkit-scrollbar { display: none; }
 .segmented button {
-  flex: 0 0 auto; white-space: nowrap; height: 34px; padding: 0 11px; border-radius: 9px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  flex: 0 0 auto; white-space: nowrap; height: 34px; padding: 0 9px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   font-size: 13px; font-weight: 700; color: var(--ink-2);
   transition: background .15s, color .15s;
 }
 .segmented button .kdot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
 .segmented button[data-type="ex"] .kdot { background: var(--emerald); }
 .segmented button[data-type="its"] .kdot { background: var(--amber); }
-.segmented button[data-type="gg"] .kdot { background: #0E84FF; }
-.segmented button[data-type="seoul"] .kdot { background: #8B5CF6; }
-.segmented button[data-type="daegu"] .kdot { background: #F43F5E; }
+.segmented button[data-type="city"] .kdot { background: #0E84FF; }
 .segmented button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
 .segmented button.on[data-type="ex"] { color: #047857; }
 .segmented button.on[data-type="its"] { color: #B45309; }
-.segmented button.on[data-type="gg"] { color: #0262C4; }
-.segmented button.on[data-type="seoul"] { color: #6D28D9; }
-.segmented button.on[data-type="daegu"] { color: #BE123C; }
+.segmented button.on[data-type="city"] { color: #0262C4; }
+/* 지역 선택 칩(지역 ▾) — 칩 줄 오른쪽, 새로고침 옆 */
+.city-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  height: 34px; padding: 0 8px; border-radius: 10px; white-space: nowrap;
+  background: #EEF2F7; color: var(--ink-2); font-size: 11.5px; font-weight: 700;
+}
+.city-chip:active { background: #E2E8F0; }
+.city-chip.on { background: var(--blue-soft); color: var(--blue-dark); box-shadow: inset 0 0 0 1px #B9DBFF; }
+.city-chip .caret { font-size: 10px; opacity: .7; }
 
 .search-row { flex: 0 0 auto; padding: 2px 14px 8px; }
 .search-box {
@@ -267,6 +270,11 @@ h1, h2, p { margin: 0; }
 .cam-dot.gg { background: #0E84FF; box-shadow: 0 0 0 3px rgba(14, 132, 255, .16); }
 .cam-dot.seoul { background: #8B5CF6; box-shadow: 0 0 0 3px rgba(139, 92, 246, .16); }
 .cam-dot.daegu { background: #F43F5E; box-shadow: 0 0 0 3px rgba(244, 63, 94, .16); }
+/* v1.1.0 전국 시·도 소스 — 모두 시내(파랑) */
+.cam-dot.incheon, .cam-dot.sejong, .cam-dot.gwangju, .cam-dot.changwon, .cam-dot.yeosu,
+.cam-dot.gunsan, .cam-dot.geoje, .cam-dot.asan, .cam-dot.busan, .cam-dot.ulsan,
+.cam-dot.cheongju, .cam-dot.gyeongju, .cam-dot.gumi, .cam-dot.goyang, .cam-dot.dangjin,
+.cam-dot.jecheon, .cam-dot.kbs { background: #0E84FF; box-shadow: 0 0 0 3px rgba(14, 132, 255, .16); }
 .cam-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cam-name { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cam-sub { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; }
@@ -276,6 +284,10 @@ h1, h2, p { margin: 0; }
 .cam-kind.gg { color: #0262C4; }
 .cam-kind.seoul { color: #6D28D9; }
 .cam-kind.daegu { color: #BE123C; }
+.cam-kind.incheon, .cam-kind.sejong, .cam-kind.gwangju, .cam-kind.changwon, .cam-kind.yeosu,
+.cam-kind.gunsan, .cam-kind.geoje, .cam-kind.asan, .cam-kind.busan, .cam-kind.ulsan,
+.cam-kind.cheongju, .cam-kind.gyeongju, .cam-kind.gumi, .cam-kind.goyang, .cam-kind.dangjin,
+.cam-kind.jecheon, .cam-kind.kbs { color: #0262C4; }
 .cam-star { flex: 0 0 auto; font-size: 14px; color: var(--amber); line-height: 1; }
 .list-more { padding: 12px 10px 16px; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
 
@@ -355,6 +367,10 @@ h1, h2, p { margin: 0; }
 .badge.gg { background: #E8F3FF; color: #0262C4; }
 .badge.seoul { background: #F3EEFF; color: #6D28D9; }
 .badge.daegu { background: #FFE9EE; color: #BE123C; }
+.badge.incheon, .badge.sejong, .badge.gwangju, .badge.changwon, .badge.yeosu,
+.badge.gunsan, .badge.geoje, .badge.asan, .badge.busan, .badge.ulsan,
+.badge.cheongju, .badge.gyeongju, .badge.gumi, .badge.goyang, .badge.dangjin,
+.badge.jecheon, .badge.kbs { background: #E8F3FF; color: #0262C4; }
 .badge.live { background: #FEF2F2; color: #DC2626; }
 .badge.live .ldot { width: 6px; height: 6px; border-radius: 50%; background: #EF4444; animation: pulse 1.2s infinite; }
 .player-title { font-size: 16px; font-weight: 800; line-height: 1.32; letter-spacing: -0.01em; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
@@ -441,6 +457,23 @@ h1, h2, p { margin: 0; }
   display: block; width: 100%; margin-top: 8px; padding: 9px;
   text-align: center; font-size: 12.5px; font-weight: 700; color: var(--ink-2);
 }
+/* ---------- 지역 선택 시트 (v1.1.0) ---------- */
+.area-all { margin-bottom: 10px; }
+.area-group { margin-top: 12px; }
+.area-group-title { font-size: 11.5px; font-weight: 800; color: var(--ink-3); margin-bottom: 6px; letter-spacing: .01em; }
+.area-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.area-btn {
+  display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 4px;
+  border-radius: 11px; background: #F1F5F9; color: var(--ink-2);
+  font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1.5px solid transparent;
+}
+.area-btn:active { background: #E2E8F0; }
+.area-btn.on { background: var(--blue-soft); color: var(--blue-dark); border-color: #B9DBFF; }
+.area-btn.wide { width: 100%; }
+.area-btn .adot { width: 7px; height: 7px; border-radius: 50%; background: #0E84FF; margin-right: 6px; flex: 0 0 auto; }
+.area-btn.ex .adot { background: var(--emerald); }
+.area-btn.its .adot { background: var(--amber); }
 
 /* ---------- 토스트 ---------- */
 .toast {
@@ -503,9 +536,7 @@ h1, h2, p { margin: 0; }
     <div class="map-legend" id="mapLegend">
       <span><i class="ex"></i>고속도로</span>
       <span><i class="its"></i>국도</span>
-      <span><i class="gg"></i>경기도</span>
-      <span><i class="seoul"></i>서울</span>
-      <span><i class="daegu"></i>대구</span>
+      <span><i class="city"></i>시내</span>
     </div>
     <button class="map-fab" id="locateBtn" type="button" aria-label="내 위치로 이동">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -524,10 +555,9 @@ h1, h2, p { margin: 0; }
         <button type="button" data-type="all" class="on">전체</button>
         <button type="button" data-type="ex"><span class="kdot"></span>고속도로</button>
         <button type="button" data-type="its"><span class="kdot"></span>국도</button>
-        <button type="button" data-type="gg"><span class="kdot"></span>경기도</button>
-        <button type="button" data-type="seoul"><span class="kdot"></span>서울</button>
-        <button type="button" data-type="daegu"><span class="kdot"></span>대구</button>
+        <button type="button" data-type="city"><span class="kdot"></span>시내</button>
       </div>
+      <button class="city-chip" id="areaBtn" type="button" aria-label="지역 선택"><span id="areaBtnText">전체 지역</span> <span class="caret" aria-hidden="true">▾</span></button>
       <button class="icon-btn small" id="reloadBtn" type="button" aria-label="새로고침">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
@@ -554,10 +584,15 @@ h1, h2, p { margin: 0; }
       <button class="pill" type="button" data-region="ilsan">일산</button>
       <button class="pill" type="button" data-region="ganghwa">강화</button>
       <button class="pill" type="button" data-region="seoul">서울</button>
+      <button class="pill" type="button" data-region="incheon">인천</button>
+      <button class="pill" type="button" data-region="sejong">세종</button>
       <button class="pill" type="button" data-region="ansan">안산</button>
       <button class="pill" type="button" data-region="sokcho">속초</button>
       <button class="pill" type="button" data-region="busan">부산</button>
+      <button class="pill" type="button" data-region="ulsan">울산</button>
+      <button class="pill" type="button" data-region="changwon">창원</button>
       <button class="pill" type="button" data-region="daegu">대구</button>
+      <button class="pill" type="button" data-region="gwangju">광주</button>
       <button class="pill" type="button" data-region="jeju">제주</button>
       <button class="pill" type="button" data-region="fav">★ 즐겨찾기</button>
     </div>
@@ -570,7 +605,7 @@ h1, h2, p { margin: 0; }
     <div class="list" id="list" aria-live="polite"></div>
 
     <div class="utic-note">시내 교차로·작은 도로는 <b>'시내도로(UTIC)'</b>에서 볼 수 있어요.</div>
-    <div class="foot-note">영상 제공: 국가교통정보센터(ITS)·경기도·서울 TOPIS·대구 · <span style="white-space:nowrap">운전 중 시청 금지</span> · 수 초~수십 초 지연될 수 있음</div>
+    <div class="foot-note">영상 제공: 국가교통정보센터(ITS)·경기도·서울·인천·세종·광주·대구·부산·울산·창원·여수·군산·거제·아산·청주·경주·구미·고양·당진·제천·KBS 재난 · <span style="white-space:nowrap">운전 중 시청 금지</span> · 수 초~수십 초 지연될 수 있음</div>
   </section>
 </div>
 
@@ -626,7 +661,22 @@ h1, h2, p { margin: 0; }
       </a>
     </div>
 
-    <div class="player-note">운전 중 시청 금지 · 영상은 수 초~수십 초 지연될 수 있음<br>영상 제공: 국가교통정보센터(ITS)·경기도교통정보센터·서울 TOPIS·대구광역시</div>
+    <div class="player-note">운전 중 시청 금지 · 영상은 수 초~수십 초 지연될 수 있음<br>영상 제공: 국가교통정보센터(ITS)·경기도·서울·인천·세종·광주·대구·부산·울산·창원·여수·군산·거제·아산·청주·경주·구미·고양·당진·제천·KBS 재난</div>
+  </div>
+</div>
+
+<!-- 지역 선택 시트 (v1.1.0) -->
+<div class="modal-wrap" id="areaSheet" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="areaTitle">
+    <h2 id="areaTitle">지역 선택</h2>
+    <p>전국 시·도 교통정보센터의 시내 CCTV 중 <b>보고 싶은 지역</b>만 골라 볼 수 있어요. 고르면 지도가 그 지역으로 이동하고 필터가 <b>시내</b>로 바뀝니다.</p>
+    <div class="area-all">
+      <button class="area-btn wide" id="areaAllBtn" type="button" data-city="all">전체 지역</button>
+    </div>
+    <div id="areaGroups"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="areaClose" type="button">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -683,22 +733,86 @@ h1, h2, p { margin: 0; }
   var FETCH_TIMEOUT_MS = 12000;
   var LIST_CAP = 300;
 
+  // v1.1.0 — 전국 시·도 교통정보센터 소스 17곳(모두 키 없음)
+  var KBS_LIST_URL = 'https://d.kbs.co.kr/special/cctv/list';
+  var KBS_CACHE_TTL_MS = 60 * 1000; // KBS 목록은 40KB라 짧게만 캐시한다(재생 시 다시 받는다)
+  var SEJONG_STREAM_PREFIX = 'https://smart.sejong.go.kr/weblive/live/';
+  var INCHEON_OLD_ORIGIN = /^http:\/\/61\.40\.94\.13:1935/i;
+  var INCHEON_NEW_ORIGIN = 'https://cctv.fitic.go.kr';
+
   // 서울 TOPIS 목록은 지도 중심이 이 박스 안일 때만 불러온다(위도 37.42~37.72, 경도 126.78~127.20)
   var SEOUL_BOX = { minLat: 37.42, maxLat: 37.72, minLng: 126.78, maxLng: 127.20 };
   var SEOUL_COORD = { minLat: 37.4, maxLat: 37.75, minLng: 126.7, maxLng: 127.25 };
+  // 경기도·대구는 현재 보는 범위(bbox)와 이 박스가 겹칠 때만 요청한다
+  var GG_BOX = { minLat: 36.9, maxLat: 38.3, minLng: 126.3, maxLng: 127.9 };
+  var DAEGU_BOX = { minLat: 35.55, maxLat: 36.35, minLng: 128.3, maxLng: 128.85 };
 
-  var COLORS = { ex: '#10B981', its: '#F59E0B', gg: '#0E84FF', seoul: '#8B5CF6', daegu: '#F43F5E', blue: '#0E84FF' };
-  var KIND_LABEL = { ex: '고속도로', its: '국도', gg: '경기도', seoul: '서울', daegu: '대구' };
-  var ALL_KINDS = ['ex', 'its', 'gg', 'seoul', 'daegu'];
+  // 시내(지자체·재난) 소스 id 와 라벨 — 모두 지도 점·범례는 파랑(#0E84FF)
+  var CITY_LABEL = {
+    gg: '경기도', seoul: '서울', daegu: '대구',
+    incheon: '인천', sejong: '세종', gwangju: '광주', changwon: '창원', yeosu: '여수', gunsan: '군산',
+    geoje: '거제', asan: '아산', busan: '부산', ulsan: '울산', cheongju: '청주', gyeongju: '경주',
+    gumi: '구미', goyang: '고양', dangjin: '당진', jecheon: '제천', kbs: 'KBS 재난'
+  };
+  var CITY_KINDS = ['gg', 'seoul', 'daegu', 'incheon', 'sejong', 'gwangju', 'changwon', 'yeosu', 'gunsan',
+    'geoje', 'asan', 'busan', 'ulsan', 'cheongju', 'gyeongju', 'gumi', 'goyang', 'dangjin', 'jecheon', 'kbs'];
+  var ALL_KINDS = ['ex', 'its'].concat(CITY_KINDS);
+  var COLORS = { ex: '#10B981', its: '#F59E0B', blue: '#0E84FF' };
+  var KIND_LABEL = { ex: '고속도로', its: '국도' };
+  (function () {
+    for (var i = 0; i < CITY_KINDS.length; i++) {
+      COLORS[CITY_KINDS[i]] = '#0E84FF';
+      KIND_LABEL[CITY_KINDS[i]] = CITY_LABEL[CITY_KINDS[i]];
+    }
+  })();
+  // 영상 주소를 열 때마다 새로 해석하는 소스(팝업·안내 페이지를 거치거나 토큰이 만료됨)
+  var DYNAMIC_URL_KINDS = { gg: 1, seoul: 1, sejong: 1, kbs: 1 };
+
+  // 지역 선택 시트 — 권역별 묶음 (버튼 순서 그대로)
+  var AREA_GROUPS = [
+    { title: '수도권', kinds: ['gg', 'seoul', 'incheon', 'goyang', 'asan', 'sejong'] },
+    { title: '영남', kinds: ['busan', 'daegu', 'ulsan', 'changwon', 'geoje', 'gyeongju', 'gumi'] },
+    { title: '호남', kinds: ['gwangju', 'yeosu', 'gunsan'] },
+    { title: '충청', kinds: ['cheongju', 'dangjin', 'jecheon'] },
+    { title: '재난', kinds: ['kbs'] }
+  ];
+  // 지역을 고르면 지도를 옮기는 중심 좌표(그 소스가 있는 지역 중심, zoom 11)
+  var SOURCE_CENTERS = {
+    gg: { lat: 37.2636, lng: 127.0286, zoom: 11 },
+    seoul: { lat: 37.5665, lng: 126.9780, zoom: 11 },
+    daegu: { lat: 35.8714, lng: 128.6016, zoom: 11 },
+    incheon: { lat: 37.4563, lng: 126.7052, zoom: 11 },
+    sejong: { lat: 36.4800, lng: 127.2890, zoom: 11 },
+    gwangju: { lat: 35.1595, lng: 126.8526, zoom: 11 },
+    changwon: { lat: 35.2281, lng: 128.6811, zoom: 11 },
+    yeosu: { lat: 34.7604, lng: 127.6622, zoom: 11 },
+    gunsan: { lat: 35.9676, lng: 126.7366, zoom: 11 },
+    geoje: { lat: 34.8806, lng: 128.6212, zoom: 11 },
+    asan: { lat: 36.7898, lng: 127.0018, zoom: 11 },
+    busan: { lat: 35.1796, lng: 129.0756, zoom: 11 },
+    ulsan: { lat: 35.5384, lng: 129.3114, zoom: 11 },
+    cheongju: { lat: 36.6424, lng: 127.4890, zoom: 11 },
+    gyeongju: { lat: 35.8562, lng: 129.2247, zoom: 11 },
+    gumi: { lat: 36.1195, lng: 128.3446, zoom: 11 },
+    goyang: { lat: 37.6584, lng: 126.8320, zoom: 11 },
+    dangjin: { lat: 36.8899, lng: 126.6459, zoom: 11 },
+    jecheon: { lat: 37.1326, lng: 128.1910, zoom: 11 },
+    kbs: { lat: 36.3, lng: 127.8, zoom: 7 }
+  };
 
   var REGIONS = {
     ilsan:   { name: '일산', lat: 37.6825, lng: 126.7745, zoom: 11 },
     ganghwa: { name: '강화', lat: 37.7470, lng: 126.4880, zoom: 11 },
     seoul:   { name: '서울', lat: 37.5665, lng: 126.9780, zoom: 11 },
+    incheon: { name: '인천', lat: 37.4563, lng: 126.7052, zoom: 11 },
+    sejong:  { name: '세종', lat: 36.4800, lng: 127.2890, zoom: 11 },
     ansan:   { name: '안산', lat: 37.3219, lng: 126.8309, zoom: 11 },
     sokcho:  { name: '속초', lat: 38.2070, lng: 128.5918, zoom: 11 },
     busan:   { name: '부산', lat: 35.1796, lng: 129.0756, zoom: 11 },
+    ulsan:   { name: '울산', lat: 35.5384, lng: 129.3114, zoom: 11 },
+    changwon: { name: '창원', lat: 35.2281, lng: 128.6811, zoom: 11 },
     daegu:   { name: '대구', lat: 35.8714, lng: 128.6016, zoom: 11 },
+    gwangju: { name: '광주', lat: 35.1595, lng: 126.8526, zoom: 11 },
     jeju:    { name: '제주', lat: 33.4996, lng: 126.5312, zoom: 11 }
   };
 
@@ -782,8 +896,8 @@ h1, h2, p { margin: 0; }
         var ch = parseInt(f.ch, 10);
         if (fkind === 'daegu' && !url && ch >= 1) url = daeguStreamUrl(ch);
         if (!f.id || !f.name || !isFinite(lat) || !isFinite(lng)) continue;
-        // 경기도·서울은 열 때마다 새로 영상 주소를 받으므로 저장된 url 이 비어 있을 수 있다
-        if (!url && fkind !== 'gg' && fkind !== 'seoul') continue;
+        // 영상 주소를 열 때마다 새로 받는 소스(경기도·서울·세종·KBS 재난)는 저장된 url 이 비어 있을 수 있다
+        if (!url && !DYNAMIC_URL_KINDS[fkind]) continue;
         var fav = {
           id: String(f.id), name: String(f.name), url: url, lat: lat, lng: lng,
           kind: fkind, format: String(f.format || '')
@@ -814,7 +928,8 @@ h1, h2, p { margin: 0; }
 
   var state = {
     apiKey: readApiKey(),
-    typeFilter: 'all',          // all | ex | its | gg | seoul | daegu
+    typeFilter: 'all',          // all | ex | its | city (시내 = 모든 지자체 소스)
+    cityFilter: null,           // city 그룹 중 한 지역(kind)만 보고 싶을 때 — 예: 'incheon' (지역 선택 시트)
     region: 'ilsan',            // nearby | ilsan | ... | fav | null
     search: '',
     searchOpen: false,
@@ -846,9 +961,9 @@ h1, h2, p { margin: 0; }
   var searchTimer = null;
   var toastTimer = null;
   var mapToastTimer = null;
-  // 목록 캐시(10분) — 경기도·서울·대구의 전체 목록을 한 번만 받고 화면 범위로 걸러 쓴다
-  var listCache = { gg: null, seoul: null, daegu: null };
-  function clearSourceCaches() { listCache.gg = null; listCache.seoul = null; listCache.daegu = null; }
+  // 목록 캐시(10분) — 소스별 전체 목록을 한 번만 받고 화면 범위(bbox)로 걸러 쓴다
+  var listCache = {};
+  function clearSourceCaches() { listCache = {}; }
 
   function cacheEls() {
     els.countPill = $('countPill');
@@ -862,6 +977,12 @@ h1, h2, p { margin: 0; }
     els.locateBtn = $('locateBtn');
     els.mapToast = $('mapToast');
     els.typeSeg = $('typeSeg');
+    els.areaBtn = $('areaBtn');
+    els.areaBtnText = $('areaBtnText');
+    els.areaSheet = $('areaSheet');
+    els.areaGroups = $('areaGroups');
+    els.areaAllBtn = $('areaAllBtn');
+    els.areaClose = $('areaClose');
     els.reloadBtn = $('reloadBtn');
     els.searchRow = $('searchRow');
     els.searchInput = $('searchInput');
@@ -1260,10 +1381,88 @@ h1, h2, p { margin: 0; }
     }
   }
 
+  // v1.1.0 일반 브리지: httpRequestAsync(id, method, url, body, contentType, referer, extraHeadersJson)
+  //   커스텀 헤더(sjn-request-verb·Accept 등)가 필요한 지자체 API를 위해 도입
+  function nativeHttpRequest(method, url, body, contentType, referer, headers, ms) {
+    return new Promise(function (resolve) {
+      var bridge = window.AndroidCctv;
+      if (!bridge || typeof bridge.httpRequestAsync !== 'function') { resolve({ status: 0, body: '', error: 'bridge' }); return; }
+      var id = 'n' + (++nativeReqSeq);
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        delete nativePending[id];
+        resolve({ status: 0, body: '', error: 'timeout', timeout: true });
+      }, ms || FETCH_TIMEOUT_MS);
+      nativePending[id] = {
+        timer: timer,
+        resolve: function (r) { if (done) return; done = true; resolve(r); }
+      };
+      try {
+        bridge.httpRequestAsync(id, method, url, body == null ? '' : String(body),
+          contentType || '', referer || '', headers ? JSON.stringify(headers) : '');
+      } catch (e) {
+        clearTimeout(timer);
+        delete nativePending[id];
+        if (!done) { done = true; resolve({ status: 0, body: '', error: 'bridge' }); }
+      }
+    });
+  }
+
+  function fetchWithTimeout(url, init, ms) {
+    return new Promise(function (resolve, reject) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+      init.signal = ctrl.signal;
+      fetch(url, init)
+        .then(function (res) { return res.text().then(function (t) { return { status: res.status, text: t }; }); })
+        .then(function (r) { clearTimeout(timer); resolve(r); })
+        .catch(function (err) { clearTimeout(timer); reject(err); });
+    });
+  }
+
+  // GET/POST 공용: 1) 네이티브 브리지 httpRequestAsync → 2) 실패하거나 없으면(브라우저 테스트) JS fetch
+  //   opts: { method, body, contentType, referer, headers, timeoutMs }
+  async function fetchApi(url, opts) {
+    opts = opts || {};
+    var method = (opts.method || 'GET').toUpperCase();
+    var ms = opts.timeoutMs || FETCH_TIMEOUT_MS;
+    var bridge = window.AndroidCctv;
+    if (bridge && typeof bridge.httpRequestAsync === 'function') {
+      var r = await nativeHttpRequest(method, url, opts.body, opts.contentType, opts.referer, opts.headers, ms);
+      if (r.status > 0) return { status: r.status, text: r.body };
+      if (r.timeout) { var te = new Error('timeout'); te.timeout = true; throw te; }
+      // 브리지 실패(blocked/오류)라면 JS fetch 로 다시 시도한다
+    }
+    var headers = {};
+    if (opts.headers) {
+      for (var k in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, k)) headers[k] = opts.headers[k];
+      }
+    }
+    if (method === 'POST' && opts.contentType) headers['Content-Type'] = opts.contentType;
+    var init = {
+      method: method,
+      cache: 'no-store',
+      headers: headers,
+      body: method === 'POST' ? (opts.body == null ? '' : String(opts.body)) : undefined
+    };
+    try {
+      return await fetchWithTimeout(url, init, ms);
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        var t2 = new Error('timeout'); t2.timeout = true; throw t2;
+      }
+      var ne = new Error('network'); ne.network = true; throw ne;
+    }
+  }
+
   async function fetchOneType(type, bbox, timeoutMs) {
     if (type === 'gg') return fetchGgList(bbox);
     if (type === 'seoul') return fetchSeoulList(bbox);
     if (type === 'daegu') return fetchDaeguList(bbox);
+    if (CITY_SOURCE_DEFS[type]) return fetchCityList(type, bbox);
     return fetchIts(type, bbox, timeoutMs);
   }
 
@@ -1464,8 +1663,15 @@ h1, h2, p { margin: 0; }
     return all;
   }
 
+  // 서울 TOPIS 는 지도 중심이 서울 박스 안일 때, 또는 많이 축소해(zoom<=9) 서울 박스와 겹칠 때만 요청한다
+  function seoulEligible(bbox) {
+    if (inSeoulCenter()) return true;
+    var v = state.view;
+    return !!(v && v.zoom <= 9 && boxesIntersect(bbox, SEOUL_BOX));
+  }
+
   function fetchSeoulList(bbox) {
-    if (!inSeoulCenter()) return Promise.resolve([]);
+    if (!seoulEligible(bbox)) return Promise.resolve([]);
     return fetchSeoulAll().then(function (list) { return filterByBbox(list, bbox); });
   }
 
@@ -1537,6 +1743,534 @@ h1, h2, p { margin: 0; }
     return fetchDaeguAll().then(function (list) { return filterByBbox(list, bbox); });
   }
 
+  // ---------------------------------------------------------------------------
+  // v1.1.0 새 소스 17곳: 전국 시·도 교통정보센터 + KBS 재난포털 (모두 키 없음)
+  //   목록 응답의 필드명이 소스마다 달라 파서를 따로 둔다. 좌표는 WGS84(경도=lon, 위도=lat).
+  // ---------------------------------------------------------------------------
+  function parseJsonSafe(text) {
+    var t = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+    if (!t) return undefined;
+    try { return JSON.parse(t); } catch (e) { return undefined; }
+  }
+  function badListErr(text, status) {
+    var e = new Error('bad format'); e.badJson = true; e.status = status || 200;
+    e.sample = responseSample(text, 120); return e;
+  }
+  function httpListErr(status) { var e = new Error('HTTP ' + status); e.status = status; return e; }
+  function noVideoUrlErr() { var e = new Error('no video url'); e.noVideoUrl = true; return e; }
+
+  function decodeHtmlEntities(s) {
+    return String(s == null ? '' : s)
+      .replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"').replace(/&#0*39;|&#x0*27;|&apos;/gi, "'").replace(/&nbsp;/gi, ' ');
+  }
+  function htmlAttr(attrs, name) {
+    var re = new RegExp('(?:^|\\s)' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')', 'i');
+    var m = re.exec(attrs);
+    if (!m) return '';
+    return decodeHtmlEntities(m[2] != null ? m[2] : m[3]);
+  }
+  // 한글 경로(군산) 등이 그대로 들어 있는 URL을 요청 가능하게 인코딩한다(이미 %XX 인 부분은 건드리지 않음)
+  function encodeHangulUrl(u) {
+    var s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    return s.split(/(%[0-9A-Fa-f]{2})/).map(function (part, i) {
+      if (i % 2 === 1) return part;
+      try { return encodeURI(part); } catch (e) { return part; }
+    }).join('');
+  }
+  function isPrivateHostUrl(u) {
+    return /^https?:\/\/(192\.168\.|10\.|127\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(String(u || ''));
+  }
+  function makeCityCam(kind, key, name, url, lat, lng, format, extra) {
+    name = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    lat = typeof lat === 'number' ? lat : parseFloat(lat);
+    lng = typeof lng === 'number' ? lng : parseFloat(lng);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    if (lat < 32 || lat > 40 || lng < 123 || lng > 133) return null; // 한국 밖 좌표는 버림
+    var keyStr = (key == null ? '' : String(key)).trim();
+    if (!name) name = (KIND_LABEL[kind] || '시내') + ' 카메라';
+    var u = url ? safeUrl(url) : '';
+    var cam = {
+      id: kind + ':' + (keyStr || (name + '|' + lat.toFixed(4) + '|' + lng.toFixed(4))),
+      refId: keyStr, kind: kind, name: name, url: u, lat: lat, lng: lng, format: format || 'HLS'
+    };
+    if (extra) for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) cam[k] = extra[k]; }
+    return cam;
+  }
+
+  // (1) 인천 FITIC — 응답이 JSON 문자열을 한 번 더 감싼 형태다(JSON.parse 두 번).
+  //     HTTPADDR 의 http://61.40.94.13:1935 를 https://cctv.fitic.go.kr 로 바꿔야 재생된다.
+  function fixIncheonUrl(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '';
+    if (INCHEON_OLD_ORIGIN.test(u)) return u.replace(INCHEON_OLD_ORIGIN, INCHEON_NEW_ORIGIN);
+    return u.replace(/^http:\/\//i, 'https://');
+  }
+  function parseIncheonList(text, status) {
+    var raw = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+    if (!raw) throw badListErr(text, status);
+    var j;
+    try { j = JSON.parse(raw); } catch (e) { throw badListErr(text, status); }
+    if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e2) { throw badListErr(text, status); } }
+    var rows = (j && typeof j === 'object' && Array.isArray(j.result)) ? j.result : null;
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var c = makeCityCam('incheon', r.CCTV_MNGM_NMBR, r.CCTV_NM, fixIncheonUrl(r.HTTPADDR), r.Y_CRDN, r.X_CRDN, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (2) 세종 — 목록은 cctvPctrUrl(재생 안내 페이지)만 주고, 재생할 때 그 페이지의 lbSeq 를 읽어 만든다.
+  function parseSejongList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = Array.isArray(j) ? j : (j && (Array.isArray(j.data) ? j.data : (Array.isArray(j.result) ? j.result : (Array.isArray(j.list) ? j.list : null))));
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var page = String(r.cctvPctrUrl == null ? '' : r.cctvPctrUrl).trim();
+      if (!/^https?:\/\//i.test(page)) continue;
+      var code = '';
+      var m = /\/([A-Za-z]{2,5}\d{3,8})\/?$/.exec(page);
+      if (m) code = m[1];
+      if (!code) code = String(r.cctvMgmtNo == null ? '' : r.cctvMgmtNo).trim();
+      var c = makeCityCam('sejong', code, r.cctvNm, '', r.cctvLoctLttd, r.cctvLoctLgtd, 'HLS', { refId: page });
+      if (c) out.push(c);
+    }
+    return out;
+  }
+  function sejongStreamUrl(seq) { return SEJONG_STREAM_PREFIX + seq + '/index.m3u8'; }
+  function parseSejongPage(html) {
+    var s = String(html == null ? '' : html);
+    var m = /var\s+lbSeq\s*=\s*["']?(\d{8,30})["']?/.exec(s);
+    if (!m) return '';
+    var lc = /var\s+lcUrl\s*=\s*["']([^"']*)["']/.exec(s);
+    // lcUrl 에 http 주소가 들어 있으면 드론 등 다른 스트림이라 재생하지 않는다
+    if (lc && lc[1].indexOf('http') !== -1) return '';
+    return sejongStreamUrl(m[1]);
+  }
+  function resolveSejongUrl(pageOrCam) {
+    var page = (pageOrCam && typeof pageOrCam === 'object') ? (pageOrCam.refId || '') : pageOrCam;
+    page = safeUrl(String(page || ''));
+    if (!page) return Promise.reject(noVideoUrlErr());
+    return fetchApi(page, { timeoutMs: 10000, referer: 'https://smart.sejong.go.kr/' }).then(function (r) {
+      if (r.status < 200 || r.status >= 300) throw httpListErr(r.status);
+      var u = parseSejongPage(r.text);
+      if (!u) throw noVideoUrlErr();
+      return u;
+    });
+  }
+
+  // (3) 광주 GJTIC — {sectGroups:{도로명:[행…]}} 평탄화, videoLink http→https
+  function parseGwangjuList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var groups = j && j.sectGroups;
+    if (!groups || typeof groups !== 'object') throw badListErr(text, status);
+    var out = [];
+    for (var g in groups) {
+      if (!Object.prototype.hasOwnProperty.call(groups, g)) continue;
+      var rows = groups[g];
+      if (!Array.isArray(rows)) continue;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i]; if (!r || typeof r !== 'object') continue;
+        var u = String(r.videoLink == null ? '' : r.videoLink).trim().replace(/^http:\/\//i, 'https://');
+        var c = makeCityCam('gwangju', r.id, r.cctvNm, u, r.lttd, r.lgtd, 'HLS');
+        if (c && c.url) out.push(c);
+      }
+    }
+    return out;
+  }
+
+  // (4) 창원 UTIS — 목록이 HTML 표(<tr data-x data-y data-u title>)로만 온다. <option data-x> 는 목록이 아니다.
+  function parseChangwonList(text, status) {
+    var t = String(text == null ? '' : text);
+    var re = /<tr\b([^>]*)>/gi;
+    var m, out = [], seen = {};
+    while ((m = re.exec(t))) {
+      var attrs = m[1];
+      if (!/\bdata-x\s*=/i.test(attrs)) continue;
+      var xs = htmlAttr(attrs, 'data-x'), ys = htmlAttr(attrs, 'data-y'), u = htmlAttr(attrs, 'data-u'), title = htmlAttr(attrs, 'title');
+      var lng = parseFloat(xs), lat = parseFloat(ys);
+      if (!isFinite(lng) || !isFinite(lat) || (lng === 0 && lat === 0)) continue; // 좌표 없는 행(창원터널 내부 등)
+      if (!/^https?:\/\//i.test(String(u || '').trim())) continue;
+      var key = '';
+      var km = /\/(?:live2?)\/([^\/]+?)\/playlist\.m3u8/i.exec(u);
+      if (km) key = km[1].replace(/\.stream$/i, '');
+      if (!key) key = 'row' + out.length;
+      if (seen[key]) continue;
+      seen[key] = true;
+      var c = makeCityCam('changwon', key, title, u, lat, lng, 'HLS');
+      if (c) out.push(c);
+    }
+    if (!out.length) throw badListErr(text, status);
+    return out;
+  }
+
+  // (5) itcous 템플릿(여수·당진·제천) — {data:{resultList}} 또는 {resultList}
+  function extractResultList(j) {
+    if (!j || typeof j !== 'object') return null;
+    if (Array.isArray(j)) return j;
+    if (j.data && Array.isArray(j.data.resultList)) return j.data.resultList;
+    if (Array.isArray(j.resultList)) return j.resultList;
+    if (Array.isArray(j.rows)) return j.rows;
+    if (Array.isArray(j.list)) return j.list;
+    if (Array.isArray(j.items)) return j.items;
+    return null;
+  }
+  function parseItcousList(kind) {
+    return function (text, status) {
+      var j = parseJsonSafe(text);
+      if (j === undefined) throw badListErr(text, status);
+      var rows = extractResultList(j);
+      if (!rows) throw badListErr(text, status);
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i]; if (!r || typeof r !== 'object') continue;
+        if (r.STTS != null && String(r.STTS).toUpperCase() !== 'Y') continue; // 운용 중인 카메라만
+        var c = makeCityCam(kind, r.CCTV_MNGM_NMBR, r.CCTV_NM, r.HTTPADDR, r.Y_CRDN, r.X_CRDN, 'HLS');
+        if (c && c.url) out.push(c);
+      }
+      return out;
+    };
+  }
+
+  // (6) 군산 — items[].streamingAddress(한글 경로 → 인코딩)
+  function parseGunsanList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.items) ? j.items : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var c = makeCityCam('gunsan', r.cctvId, r.cctvName, encodeHangulUrl(r.streamingAddress), r.latitude, r.longitude, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (7) 거제 — resultList[].cctvUrl (www.gklink.com 계열은 죽은 링크라 제외)
+  function parseGeojeList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.resultList) ? j.resultList : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var u = String(r.cctvUrl == null ? '' : r.cctvUrl).trim();
+      if (/gklink\.com/i.test(u)) continue;
+      var c = makeCityCam('geoje', r.cctvId, r.cctvNm, u, r.yPos, r.xPos, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (8) 아산 — list[].hlsAddr. 이름 끝의 "(아산시 교통정보센터)" 같은 기관 괄호는 떼어 낸다.
+  function cleanAsanName(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.replace(/\s*\(([^()]*)\)\s*$/, function (all, inner) {
+      return /센터|관리청|국토|공사/.test(inner) ? '' : all;
+    });
+  }
+  function parseAsanList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.list) ? j.list : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var c = makeCityCam('asan', r.cctvId, cleanAsanName(r.installLocation), r.hlsAddr, r.latitude, r.longitude, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (9) 부산 ITS — 최상위 배열. hlsAddr 는 :8443 포트(국내 통신망에서만 열림)
+  function parseBusanList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = Array.isArray(j) ? j : (j && (Array.isArray(j.data) ? j.data : (Array.isArray(j.cctvs) ? j.cctvs : null)));
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var cid = String(r.cctvId == null ? '' : r.cctvId).trim();
+      if (cid && !/^[A-Za-z]+\d+$/.test(cid)) continue; // osiris 와 같은 형식 검증(CTV0000103)
+      var c = makeCityCam('busan', cid, r.instlPos || r.instlAddr || cid, r.hlsAddr, r.lat, r.lot, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (10) 울산 — {totalCnt, rows:[{cdId, cdNm, cdArea, xCrdn, yCrdn, addr}]}
+  function parseUlsanList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.rows) ? j.rows : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var nm = String(r.cdNm == null ? '' : r.cdNm).trim();
+      var ar = String(r.cdArea == null ? '' : r.cdArea).trim();
+      var full = (ar ? ar + ' ' : '') + nm;
+      var c = makeCityCam('ulsan', r.cdId != null ? r.cdId : nm, full, r.addr, r.yCrdn, r.xCrdn, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (11) 청주 CJITS — 목록에는 영상 주소가 두 종류 들어 오는데, 화면 재생용 HTTP 주소(STRM_HTTP_ADDR)만 읽는다.
+  //      같은 응답의 RTSP 주소에는 내부 접속 자격증명이 들어 있어 절대 읽거나 저장하지 않는다.
+  function parseCheongjuList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.resultList) ? j.resultList : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var key = r.CTLR_ID != null ? r.CTLR_ID : r.MGMT_NUM;
+      var c = makeCityCam('cheongju', key, r.LOC_NAME, r.STRM_HTTP_ADDR, r.Y_CRDN, r.X_CRDN, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (12) 경주 — resultList[{CCTVMNGMNMBR, HTTPADDR, LCTNX(경), LCTNY(위), ISTLLCTNNM, STTS}]
+  function parseGyeongjuList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.resultList) ? j.resultList : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      if (r.STTS != null && String(r.STTS).toUpperCase() !== 'Y') continue;
+      var c = makeCityCam('gyeongju', r.CCTVMNGMNMBR, r.ISTLLCTNNM, r.HTTPADDR, r.LCTNY, r.LCTNX, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (13) 구미 — 최상위 배열. {cctv_mngm_nmbr, x_crdn(경), y_crdn(위), strm_http_addr, istl_lctn_nm, del_yn}
+  function parseGumiList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = Array.isArray(j) ? j : extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      if (r.del_yn != null && String(r.del_yn).toUpperCase() === 'Y') continue;
+      var key = r.cctv_mngm_nmbr != null ? r.cctv_mngm_nmbr : r.cctv_ctlr_id;
+      var c = makeCityCam('gumi', key, r.istl_lctn_nm, r.strm_http_addr, r.y_crdn, r.x_crdn, 'HLS');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (14) 고양 — data.result[{cctvNm, cctvMngmNmbr, httpAddr(mp4), xCrdn(경), yCrdn(위)}]. 내부 IP(192.168.x)는 버린다.
+  function parseGoyangList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = null;
+    if (j && j.data && Array.isArray(j.data.result)) rows = j.data.result;
+    else if (j && Array.isArray(j.result)) rows = j.result;
+    else rows = extractResultList(j);
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      var u = String(r.httpAddr == null ? '' : r.httpAddr).trim();
+      if (!/^https?:\/\//i.test(u) || isPrivateHostUrl(u)) continue;
+      var c = makeCityCam('goyang', r.cctvMngmNmbr, r.cctvNm, u, r.yCrdn, r.xCrdn, 'MP4');
+      if (c && c.url) out.push(c);
+    }
+    return out;
+  }
+
+  // (15) KBS 재난포털 — cctvList[]. 목록의 url 은 영상 주소가 아니라 "서명된 m3u8 주소를 돌려주는 API"다(재생 시 다시 받는다)
+  function parseKbsList(text, status) {
+    var j = parseJsonSafe(text);
+    if (j === undefined) throw badListErr(text, status);
+    var rows = j && Array.isArray(j.cctvList) ? j.cctvList : null;
+    if (!rows) throw badListErr(text, status);
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i]; if (!r || typeof r !== 'object') continue;
+      if (String(r.available == null ? '' : r.available).toUpperCase() === 'N') continue;
+      var cid = String(r.cctvId == null ? '' : r.cctvId).trim();
+      if (!cid) continue;
+      var nm = String(r.name == null ? '' : r.name).replace(/\s+/g, ' ').trim();
+      var c = makeCityCam('kbs', cid, nm || ('KBS 재난 ' + cid), '', r.lat, r.lng, 'HLS', { detailUrl: String(r.url == null ? '' : r.url).trim() });
+      if (c) out.push(c);
+    }
+    return out;
+  }
+
+  // ---- 새 소스 요청 정의(URL·메서드·헤더·게이팅 박스) ----
+  var FORM_CT = 'application/x-www-form-urlencoded; charset=UTF-8';
+  var JSON_CT = 'application/json; charset=UTF-8';
+  var CITY_SOURCE_DEFS = {
+    incheon: {
+      box: { minLat: 37.30, maxLat: 37.78, minLng: 126.30, maxLng: 126.90 },
+      req: { method: 'POST', url: 'https://www.fitic.go.kr/gis/selectListData.do', body: 'type=cctv&keyword=', contentType: FORM_CT, referer: 'https://www.fitic.go.kr/gis/gisPage.do?preParam=cctv' },
+      parse: parseIncheonList
+    },
+    sejong: {
+      box: { minLat: 36.30, maxLat: 36.75, minLng: 127.05, maxLng: 127.50 },
+      req: { method: 'POST', url: 'https://smart.sejong.go.kr/sjn/map/com/cctv', body: '{"poiCode":"CT0001"}', contentType: JSON_CT, referer: 'https://smart.sejong.go.kr/', headers: { 'Accept': 'application/json', 'sjn-request-verb': 'find' } },
+      parse: parseSejongList
+    },
+    gwangju: {
+      box: { minLat: 35.00, maxLat: 35.35, minLng: 126.70, maxLng: 127.10 },
+      req: { method: 'GET', url: 'https://www.gjtic.go.kr/cctvList', referer: 'https://www.gjtic.go.kr/cctv', headers: { 'Accept': 'application/json' } },
+      parse: parseGwangjuList
+    },
+    changwon: {
+      box: { minLat: 35.00, maxLat: 35.40, minLng: 128.45, maxLng: 128.95 },
+      req: { method: 'GET', url: 'https://utis.changwon.go.kr/video/cctv', referer: 'https://utis.changwon.go.kr/video/cctv' },
+      parse: parseChangwonList
+    },
+    yeosu: {
+      box: { minLat: 34.55, maxLat: 34.95, minLng: 127.45, maxLng: 127.95 },
+      req: { method: 'POST', url: 'https://its.yeosu.go.kr/traffic/getCctvList', body: 'keyword=', contentType: FORM_CT, referer: 'https://its.yeosu.go.kr/traffic/cctv' },
+      parse: parseItcousList('yeosu')
+    },
+    gunsan: {
+      box: { minLat: 35.80, maxLat: 36.20, minLng: 126.55, maxLng: 126.95 },
+      req: { method: 'POST', url: 'https://its.gunsan.go.kr/gunsan-hp-api/v1/traffic-info/cctv', body: '{}', contentType: JSON_CT, referer: 'https://its.gunsan.go.kr/' },
+      parse: parseGunsanList
+    },
+    geoje: {
+      box: { minLat: 34.60, maxLat: 35.10, minLng: 128.40, maxLng: 128.90 },
+      req: { method: 'GET', url: 'https://its.geoje.go.kr/trafficinfo/cctvList.do', referer: 'https://its.geoje.go.kr/' },
+      parse: parseGeojeList
+    },
+    asan: {
+      box: { minLat: 36.60, maxLat: 37.00, minLng: 126.80, maxLng: 127.30 },
+      req: { method: 'GET', url: 'https://its.asan.go.kr/api/cctv/list.do', referer: 'https://its.asan.go.kr/' },
+      parse: parseAsanList
+    },
+    busan: {
+      box: { minLat: 34.90, maxLat: 35.45, minLng: 128.70, maxLng: 129.40 },
+      req: { method: 'GET', url: 'https://its.busan.go.kr/api-n/v1/bsits/user/cctvs', referer: 'https://its.busan.go.kr/traffic/cctv', headers: { 'Accept': 'application/json' } },
+      parse: parseBusanList
+    },
+    ulsan: {
+      box: { minLat: 35.30, maxLat: 35.80, minLng: 128.90, maxLng: 129.55 },
+      req: { method: 'POST', url: 'https://its.ulsan.kr/mpng/getList.json', body: '{"postData":{"serviceName":"cctvService","methodName":"getGridList","paging":false}}', contentType: JSON_CT, referer: 'https://its.ulsan.kr/traffic/cctv.do' },
+      parse: parseUlsanList
+    },
+    cheongju: {
+      box: { minLat: 36.45, maxLat: 36.85, minLng: 127.30, maxLng: 127.70 },
+      req: { method: 'POST', url: 'http://www.cjits.go.kr/traf/selectMainCCTVList.do', body: 'cctv_name=', contentType: FORM_CT, referer: 'http://www.cjits.go.kr/traffic2.view' },
+      parse: parseCheongjuList
+    },
+    gyeongju: {
+      box: { minLat: 35.60, maxLat: 36.10, minLng: 128.90, maxLng: 129.70 },
+      req: { method: 'POST', url: 'https://its.gyeongju.go.kr/selectTbCctvCtlr.do', body: 'lang=ko', contentType: FORM_CT, referer: 'https://its.gyeongju.go.kr/cctvinfo.do' },
+      parse: parseGyeongjuList
+    },
+    gumi: {
+      box: { minLat: 35.95, maxLat: 36.40, minLng: 128.10, maxLng: 128.60 },
+      req: { method: 'POST', url: 'https://its.gumi.go.kr/common/getCctvCtlr.do', body: '', contentType: FORM_CT, referer: 'https://its.gumi.go.kr/traffic/cctv.do' },
+      parse: parseGumiList
+    },
+    goyang: {
+      box: { minLat: 37.50, maxLat: 37.80, minLng: 126.65, maxLng: 127.00 },
+      req: { method: 'GET', url: 'https://its.goyang.go.kr/api/traffic/cctvs', referer: 'https://its.goyang.go.kr/' },
+      parse: parseGoyangList
+    },
+    dangjin: {
+      box: { minLat: 36.75, maxLat: 37.10, minLng: 126.45, maxLng: 126.80 },
+      req: { method: 'POST', url: 'https://its.dangjin.go.kr/traffic/getCctvList', body: 'keyword=', contentType: FORM_CT, referer: 'https://its.dangjin.go.kr/traffic/cctv' },
+      parse: parseItcousList('dangjin')
+    },
+    jecheon: {
+      box: { minLat: 36.95, maxLat: 37.30, minLng: 127.95, maxLng: 128.45 },
+      req: { method: 'POST', url: 'https://its.jecheon.go.kr/traffic/getCctvList.do', body: 'keyword=', contentType: FORM_CT, referer: 'https://its.jecheon.go.kr/traffic/cctv.do' },
+      parse: parseItcousList('jecheon')
+    },
+    kbs: {
+      box: null, // 전국 — 항상 요청
+      req: { method: 'POST', url: KBS_LIST_URL, body: 'area=&disaster=8', contentType: FORM_CT, referer: 'https://d.kbs.co.kr/special/cctv' },
+      parse: parseKbsList
+    }
+  };
+
+  function boxesIntersect(a, b) {
+    if (!a || !b) return false;
+    return a.minLat <= b.maxLat && a.maxLat >= b.minLat && a.minLng <= b.maxLng && a.maxLng >= b.minLng;
+  }
+  // 현재 지도 범위(bbox)가 그 소스가 있는 지역과 겹칠 때만 요청한다.
+  function kindEligible(kind, bbox) {
+    if (!bbox) return false;
+    if (kind === 'ex' || kind === 'its' || kind === 'kbs') return true; // 전국(ITS는 bbox 로 범위 제한)
+    if (kind === 'seoul') return seoulEligible(bbox);
+    if (kind === 'gg') return boxesIntersect(bbox, GG_BOX);
+    if (kind === 'daegu') return boxesIntersect(bbox, DAEGU_BOX);
+    var def = CITY_SOURCE_DEFS[kind];
+    return !!(def && def.box && boxesIntersect(bbox, def.box));
+  }
+
+  function cityCacheTtl(kind) { return kind === 'kbs' ? KBS_CACHE_TTL_MS : CACHE_TTL_MS; }
+  async function fetchCityAll(kind, force) {
+    var entry = listCache[kind];
+    if (!force && entry && (Date.now() - entry.at) < cityCacheTtl(kind) && entry.list && entry.list.length) return entry.list;
+    var def = CITY_SOURCE_DEFS[kind];
+    var r = await fetchApi(def.req.url, def.req);
+    if (r.status < 200 || r.status >= 300) throw httpListErr(r.status);
+    var list = def.parse(r.text, r.status);
+    if (!list.length) {
+      var be = new Error('empty list'); be.badJson = true; be.status = r.status; be.sample = '(빈 목록)';
+      throw be;
+    }
+    listCache[kind] = { at: Date.now(), list: list };
+    return list;
+  }
+  function fetchCityList(kind, bbox) {
+    return fetchCityAll(kind).then(function (list) { return filterByBbox(list, bbox); });
+  }
+
+  // KBS: 행의 url(토큰 API)을 GET 하면 본문이 서명된 m3u8 주소 텍스트다. 재생할 때마다 목록을 새로 받아 토큰을 갱신한다.
+  function kbsDetailToStream(u) {
+    return fetchApi(u, { timeoutMs: 12000, headers: { 'Accept': '*/*' } }).then(function (r) {
+      if (r.status < 200 || r.status >= 300) throw httpListErr(r.status);
+      var txt = String(r.text || '').trim();
+      var m = /https?:\/\/[^\s"'<>]+/i.exec(txt);
+      if (!m || !/\.m3u8(\?|$)/i.test(m[0])) throw noVideoUrlErr();
+      return m[0];
+    });
+  }
+  function resolveKbsUrl(cam) {
+    var wantId = String(cam.refId != null ? cam.refId : '').trim();
+    return fetchCityAll('kbs', true).then(function (list) {
+      var row = null;
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].refId) === wantId) { row = list[i]; break; }
+      }
+      var u = (row && row.detailUrl) ? row.detailUrl : (cam.detailUrl || '');
+      if (!u) throw noVideoUrlErr();
+      return kbsDetailToStream(u).catch(function (err) {
+        // 방금 받은 주소가 만료됐다면 목록에 들고 있던 주소로 한 번 더 시도한다
+        if (err && (err.status === 401 || err.status === 403 || err.status === 404) && cam.detailUrl && cam.detailUrl !== u) {
+          return kbsDetailToStream(cam.detailUrl);
+        }
+        throw err;
+      });
+    });
+  }
+
   function classifyError(err) {
     if (!err) return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' };
     if (err.timeout) {
@@ -1606,8 +2340,8 @@ h1, h2, p { margin: 0; }
   // ---------------------------------------------------------------------------
   // 불러오기
   // ---------------------------------------------------------------------------
-  function mergeType(type, list, bbox) {
-    // 지금 화면 주변(30% 여유) 밖으로 나간 같은 종류 카메라는 정리한다
+  // bbox 바깥(30% 여유)으로 나간 그 종류의 카메라를 정리한다
+  function pruneKind(type, bbox) {
     var padLng = (bbox.maxLng - bbox.minLng) * 0.3;
     var padLat = (bbox.maxLat - bbox.minLat) * 0.3;
     var minLng = Math.max(124, bbox.minLng - padLng), maxLng = Math.min(132.5, bbox.maxLng + padLng);
@@ -1619,16 +2353,22 @@ h1, h2, p { margin: 0; }
         if (state.selectedId === id) state.selectedId = null;
       }
     });
+  }
+
+  function mergeType(type, list, bbox) {
+    // 지금 화면 주변(30% 여유) 밖으로 나간 같은 종류 카메라는 정리한다
+    pruneKind(type, bbox);
     var favDirty = false;
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var existing = state.cameras.get(c.id);
       if (existing) {
-        if (c.url) existing.url = c.url; // 경기도·서울은 url 이 비어 있어 새로 받은 주소를 지우지 않는다
+        if (c.url) existing.url = c.url; // 경기도·서울 등은 url 이 비어 있어 새로 받은 주소를 지우지 않는다
         if (c.format) existing.format = c.format;
         existing.name = c.name;
         if (c.refId != null) existing.refId = c.refId;
         if (c.ch != null) existing.ch = c.ch;
+        if (c.detailUrl) existing.detailUrl = c.detailUrl;
       } else {
         state.cameras.set(c.id, c);
       }
@@ -1646,6 +2386,20 @@ h1, h2, p { margin: 0; }
     if (favDirty) saveFavorites();
   }
 
+  // 지금 메인 필터(전체·고속도로·국도·시내)와 지역 선택(state.cityFilter)에 해당하는 소스 id 목록
+  function kindsForCurrentFilter() {
+    if (state.cityFilter) return [state.cityFilter];
+    if (state.typeFilter === 'city') return CITY_KINDS.slice();
+    if (state.typeFilter === 'all') return ALL_KINDS.slice();
+    return [state.typeFilter];
+  }
+
+  function partialFailureMessage(failed) {
+    var labels = failed.map(function (r) { return KIND_LABEL[r.type] || r.type; });
+    if (failed.length === 1) return labels[0] + ' 목록을 불러오지 못했어요';
+    return '일부 지역 목록을 불러오지 못했어요 (' + labels[0] + ' 외 ' + (failed.length - 1) + '곳)';
+  }
+
   async function loadCameras() {
     if (state.region === 'fav') { renderList(); renderStatus(); return; }
     var bbox = currentBbox();
@@ -1660,13 +2414,22 @@ h1, h2, p { margin: 0; }
       return;
     }
     var seq = ++state.requestSeq;
-    var types = state.typeFilter === 'all' ? ALL_KINDS.slice() : [state.typeFilter];
+    var types = kindsForCurrentFilter();
     state.loading = true;
     state.lastError = null;
     renderStatus();
     if (state.cameras.size === 0) renderList(); // 로딩 스켈레톤
 
-    var results = await Promise.all(types.map(function (t) {
+    // 소스마다 대략적 경계 박스가 있어, 지금 보는 범위와 겹칠 때만 요청한다(먼 지역은 요청하지 않음).
+    // 요청하지 않은 소스는 오류도 성공도 아닌 '해당 없음'으로 두고, 화면 밖 오래된 카메라는 정리한다.
+    var eligible = [];
+    for (var ti = 0; ti < types.length; ti++) {
+      var t0 = types[ti];
+      if (kindEligible(t0, bbox)) eligible.push(t0);
+      else { state.typeErrors[t0] = null; pruneKind(t0, bbox); }
+    }
+
+    var results = await Promise.all(eligible.map(function (t) {
       return fetchOneType(t, bbox).then(
         function (list) { return { type: t, ok: true, list: list }; },
         function (err) { return { type: t, ok: false, err: err }; }
@@ -1676,13 +2439,10 @@ h1, h2, p { margin: 0; }
 
     state.loading = false;
     var okCount = 0;
-    var applicableCount = 0;
+    var applicableCount = results.length;
     var failed = [];
     for (var i = 0; i < results.length; i++) {
       var r = results[i];
-      // 서울은 지도 중심이 서울 박스 밖이면 요청 자체를 안 한다 — 오류도 성공도 아닌 '해당 없음'
-      if (r.type === 'seoul' && !inSeoulCenter()) { state.typeErrors.seoul = null; continue; }
-      applicableCount++;
       if (r.ok) {
         okCount++;
         state.typeErrors[r.type] = null;
@@ -1695,10 +2455,8 @@ h1, h2, p { margin: 0; }
     state.lastError = (applicableCount > 0 && okCount === 0) ? classifyError(failed[0] && failed[0].err) : null;
     if (okCount > 0) state.lastOkAt = Date.now();
     syncAll();
-    if (okCount > 0 && failed.length) {
-      var names = failed.map(function (r) { return KIND_LABEL[r.type] || r.type; }).join('·');
-      toast(names + ' 목록을 일부 불러오지 못했어요');
-    }
+    // 여러 소스가 실패해도 토스트는 한 번만
+    if (okCount > 0 && failed.length) toast(partialFailureMessage(failed));
   }
 
   function scheduleLoad() {
@@ -1734,9 +2492,16 @@ h1, h2, p { margin: 0; }
     return arr;
   }
 
+  // 지금 메인 필터와 지역 선택(state.cityFilter)을 통과하는 소스인가
+  function kindPasses(kind) {
+    if (state.cityFilter) return kind === state.cityFilter;
+    if (state.typeFilter === 'all') return true;
+    if (state.typeFilter === 'city') return CITY_KINDS.indexOf(kind) !== -1;
+    return kind === state.typeFilter;
+  }
+
   function applyTypeFilter(arr) {
-    if (state.typeFilter === 'all') return arr;
-    return arr.filter(function (c) { return c.kind === state.typeFilter; });
+    return arr.filter(function (c) { return kindPasses(c.kind); });
   }
 
   function listSource() {
@@ -1853,6 +2618,7 @@ h1, h2, p { margin: 0; }
     d.className = 'warn-banner';
     var msg = document.createElement('span');
     var label = failedTypes.map(function (t) { return KIND_LABEL[t] || t; }).join('·');
+    if (failedTypes.length > 2) label = (KIND_LABEL[failedTypes[0]] || failedTypes[0]) + ' 외 ' + (failedTypes.length - 1) + '곳';
     var sample = state.typeErrors[failedTypes[0]];
     msg.textContent = label + ' 목록을 불러오지 못했어요' + (sample && sample.keyIssue ? ' (API 키 확인)' : '');
     var btn = document.createElement('button');
@@ -1885,7 +2651,7 @@ h1, h2, p { margin: 0; }
 
     var failedTypes = [];
     ALL_KINDS.forEach(function (t) {
-      if (state.typeFilter !== 'all' && state.typeFilter !== t) return;
+      if (!kindPasses(t)) return;
       if (state.region !== 'fav' && state.typeErrors[t]) failedTypes.push(t);
     });
 
@@ -1904,8 +2670,8 @@ h1, h2, p { margin: 0; }
         frag.appendChild(buildState('★', '조건에 맞는 즐겨찾기가 없어요', '다른 필터를 골라 보세요.'));
       } else if (!currentBbox()) {
         frag.appendChild(buildState('🗺️', '대한민국 영역 밖이에요', '지도를 대한민국 안으로 옮기거나 위의 지역 버튼을 눌러 주세요.'));
-      } else if (state.typeFilter === 'seoul' && !inSeoulCenter()) {
-        frag.appendChild(buildState('🗺️', '서울 지도로 옮겨 주세요', '서울 시내 CCTV는 지도 중심이 서울 안에 있을 때 불러와요. 지역 버튼의 서울을 눌러 주세요.'));
+      } else if (state.cityFilter === 'seoul' && !inSeoulCenter()) {
+        frag.appendChild(buildState('🗺️', '서울 지도로 옮겨 주세요', '서울 시내 CCTV는 지도 중심이 서울 안에 있을 때 불러와요. 지역 버튼의 서울을 누르거나 지역 선택에서 서울을 골라 주세요.'));
       } else {
         frag.appendChild(buildState('📡', '이 지역에는 실시간 CCTV가 없어요', '지도를 조금 옮기거나 ↻ 새로고침을 눌러 보세요. 필터를 바꿔 보거나 지역 버튼을 눌러도 좋아요.'));
       }
@@ -1916,7 +2682,7 @@ h1, h2, p { margin: 0; }
       if (total > LIST_CAP) {
         var more = document.createElement('div');
         more.className = 'list-more';
-        more.textContent = '가까운 ' + LIST_CAP + '대만 표시 중 · 검색하거나 지도를 확대해 보세요';
+        more.textContent = '가까운 ' + LIST_CAP + '대만 표시 중 · 지도를 확대하면 더 많이 볼 수 있어요';
         frag.appendChild(more);
       }
     }
@@ -1940,7 +2706,7 @@ h1, h2, p { margin: 0; }
     } else {
       var n = 0;
       state.cameras.forEach(function (c) {
-        if (state.typeFilter === 'all' || c.kind === state.typeFilter) n++;
+        if (kindPasses(c.kind)) n++;
       });
       els.countText.textContent = n.toLocaleString('ko-KR') + '대';
     }
@@ -1983,12 +2749,28 @@ h1, h2, p { margin: 0; }
     els.favLabel.textContent = on ? '즐겨찾기됨' : '즐겨찾기';
   }
 
+  function renderAreaChip() {
+    if (!els.areaBtnText) return;
+    els.areaBtnText.textContent = state.cityFilter ? (KIND_LABEL[state.cityFilter] || state.cityFilter) : '전체 지역';
+    if (els.areaBtn) els.areaBtn.classList.toggle('on', !!state.cityFilter);
+  }
+
+  function renderAreaSheetMarks() {
+    if (!els.areaSheet) return;
+    var cur = state.cityFilter || 'all';
+    var btns = els.areaSheet.querySelectorAll('.area-btn[data-city]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-city') === cur);
+    }
+  }
+
   function syncAll() {
     syncMarkers();
     renderList();
     renderStatus();
     renderPills();
     renderFavButton();
+    renderAreaChip();
   }
 
   // ---------------------------------------------------------------------------
@@ -2026,8 +2808,10 @@ h1, h2, p { margin: 0; }
 
   function addTiles(map) {
     var t = { errors: 0, ok: 0, switched: false, failed: false };
-    var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
-    var carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19 });
+    // 확대·축소 중에도 이미 받아 둔 주변 타일을 유지해 빈 화면이 생기지 않게 한다(v1.1.0)
+    var tileOpts = { maxZoom: 19, updateWhenIdle: false, updateWhenZooming: true, keepBuffer: 3, fadeAnimation: true };
+    var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOpts);
+    var carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', L.extend({ subdomains: 'abcd' }, tileOpts));
 
     function onLoad() {
       t.ok++;
@@ -2069,16 +2853,20 @@ h1, h2, p { margin: 0; }
   var DOUBLE_TAP_MS = 300, DOUBLE_TAP_PX = 30;
   var DRAG_ZOOM_PX_PER_ZOOM = 130; // 130px 끌면 1단계
   var touchGesture = {
-    pinch: null,      // { d0, z0, anchor, cx0, cy0 }
+    pinch: null,      // { d0, z0, anchorLatLng, anchorPoint, zoom, moved, started }
     tap: null,        // { t0, x0, y0 }
     lastTap: null,    // { t, x, y }
-    dragZoom: null,   // { z0, y0, x0, anchor, moved }
+    dragZoom: null,   // { z0, y0, x0, anchorLatLng, anchorPoint, zoom, moved, started }
     suppressClickUntil: 0
   };
 
   function mapTouchLatLng(map, clientX, clientY) {
     var rect = map.getContainer().getBoundingClientRect();
     return map.containerPointToLatLng(L.point(clientX - rect.left, clientY - rect.top));
+  }
+  function mapTouchPoint(map, clientX, clientY) {
+    var rect = map.getContainer().getBoundingClientRect();
+    return L.point(clientX - rect.left, clientY - rect.top);
   }
   function snapZoomQuarter(z) {
     return clamp(Math.round(z * 4) / 4, ZOOM_MIN, ZOOM_MAX);
@@ -2088,14 +2876,46 @@ h1, h2, p { margin: 0; }
   }
   function cancelDragZoom(map) {
     if (!touchGesture.dragZoom) return;
+    var dz = touchGesture.dragZoom;
     touchGesture.dragZoom = null;
     try { if (map.dragging && !map.dragging.enabled()) map.dragging.enable(); } catch (e) {}
+    if (dz.started) commitZoomPreview(map, dz, dz.anchorLatLng, dz.anchorPoint, dz.zoom);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 제스처 중 '지도 사라짐' 버그 수정(v1.1.0)
+  //   v1.0.3 은 touchmove 마다 map.setZoomAround(..., {animate:false})를 불러
+  //   viewprereset → 모든 타일 레이어 제거 → 새 타일 요청을 매 프레임 반복했다(모바일에서 지도가 빈 화면).
+  //   이제 Leaflet 자체 핀치(TouchZoom)와 같이, 제스처 중에는 map._move(center, zoom, {pinch:true})로
+  //   이미 있는 타일을 CSS 변환으로만 확대·축소해 보여 주고, 손을 뗄 때 setView(..., {animate:true})로
+  //   한 번만 확정한다(타일은 그때 한 번만 새로 불러온다).
+  // ---------------------------------------------------------------------------
+  function previewZoomCenter(map, anchorLatLng, anchorPoint, zoom) {
+    // anchorLatLng 가 화면의 anchorPoint(컨테이너 좌표)에 그대로 머무르는 중심점
+    var half = map.getSize().divideBy(2);
+    return map.unproject(map.project(anchorLatLng, zoom).add(half).subtract(anchorPoint), zoom);
+  }
+  function previewZoomTo(map, g, anchorLatLng, anchorPoint, zoom) {
+    if (!map._mapPane || typeof map._move !== 'function') return;
+    var center = previewZoomCenter(map, anchorLatLng, anchorPoint, zoom);
+    if (!g.started) {
+      g.started = true;
+      try { if (typeof map._moveStart === 'function') map._moveStart(true, false); } catch (e) {}
+    }
+    try { map._move(center, zoom, { pinch: true, round: false }); } catch (e) {}
+  }
+  function commitZoomPreview(map, g, anchorLatLng, anchorPoint, targetZoom) {
+    var zs = snapZoomQuarter(targetZoom);
+    var center = previewZoomCenter(map, anchorLatLng, anchorPoint, zs);
+    // animate:true → Leaflet 이 기존 타일을 확대한 채 새 타일을 페이드로 올린다(타일 전부 제거하는 _resetView 를 피함)
+    try { map.setView(center, zs, { animate: true }); } catch (e) {}
   }
 
   function onMapTouchStart(map, e) {
     var target = e.target;
     // 확대·축소 버튼(.leaflet-control) 등은 제스처 대상에서 뺀다
     if (target && target.closest && target.closest('.leaflet-control')) return;
+    if (map._animatingZoom) return; // Leaflet 확대 애니메이션 중에는 새 제스처를 받지 않는다
     var touches = e.touches || [];
     var now = Date.now();
 
@@ -2107,11 +2927,14 @@ h1, h2, p { margin: 0; }
       var a = touches[0], b = touches[1];
       var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
       var cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
+      var z0 = map.getZoom();
       touchGesture.pinch = {
         d0: Math.max(10, Math.sqrt(dx * dx + dy * dy)),
-        z0: map.getZoom(),
-        anchor: mapTouchLatLng(map, cx, cy),
-        cx0: cx, cy0: cy
+        z0: z0,
+        zoom: z0,
+        anchorLatLng: mapTouchLatLng(map, cx, cy),
+        anchorPoint: mapTouchPoint(map, cx, cy),
+        moved: false, started: false
       };
       if (e.preventDefault) e.preventDefault();
       return;
@@ -2126,9 +2949,12 @@ h1, h2, p { margin: 0; }
         && Math.abs(t.clientY - touchGesture.lastTap.y) <= DOUBLE_TAP_PX) {
       touchGesture.lastTap = null;
       touchGesture.tap = null;
+      var zz0 = map.getZoom();
       touchGesture.dragZoom = {
-        z0: map.getZoom(), y0: t.clientY, x0: t.clientX,
-        anchor: mapTouchLatLng(map, t.clientX, t.clientY), moved: false
+        z0: zz0, zoom: zz0, y0: t.clientY, x0: t.clientX,
+        anchorLatLng: mapTouchLatLng(map, t.clientX, t.clientY),
+        anchorPoint: mapTouchPoint(map, t.clientX, t.clientY),
+        moved: false, started: false
       };
       try { if (map.dragging) map.dragging.disable(); } catch (e) {}
       if (e.preventDefault) e.preventDefault(); // 합성 click·기본 확대 방지
@@ -2146,9 +2972,11 @@ h1, h2, p { margin: 0; }
       var dy = t.clientY - dz.y0;
       if (Math.abs(dy) >= 3) dz.moved = true;
       if (e.preventDefault) e.preventDefault();
-      // 아래로 끌면(dy>0) 확대, 위로 밀면(dy<0) 축소
+      if (!dz.moved) return;
+      // 아래로 끌면(dy>0) 확대, 위로 밀면(dy<0) 축소 — 보이는 것만 미리 보여 주고(타일 유지)
       var z = clamp(dz.z0 + dy / DRAG_ZOOM_PX_PER_ZOOM, ZOOM_MIN, ZOOM_MAX);
-      try { map.setZoomAround(dz.anchor, z, { animate: false }); } catch (err) {}
+      dz.zoom = z;
+      previewZoomTo(map, dz, dz.anchorLatLng, dz.anchorPoint, z);
       return;
     }
     var p = touchGesture.pinch;
@@ -2158,13 +2986,11 @@ h1, h2, p { margin: 0; }
       var dx = a.clientX - b.clientX, dy2 = a.clientY - b.clientY;
       var d = Math.max(10, Math.sqrt(dx * dx + dy2 * dy2));
       var z2 = clamp(p.z0 + Math.log(d / p.d0) / Math.LN2, ZOOM_MIN, ZOOM_MAX);
-      try { map.setZoomAround(p.anchor, z2, { animate: false }); } catch (err2) {}
       var cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
-      var mx = cx - p.cx0, my = cy - p.cy0;
-      if (Math.abs(mx) > 0.5 || Math.abs(my) > 0.5) {
-        try { map.panBy([-mx, -my], { animate: false }); } catch (err3) {}
-        p.cx0 = cx; p.cy0 = cy;
-      }
+      p.zoom = z2;
+      p.moved = true;
+      // 두 손가락 중심이 움직이면 그만큼 따라 이동한다(시작 지점의 LatLng 이 현재 중심 아래 머무름)
+      previewZoomTo(map, p, p.anchorLatLng, mapTouchPoint(map, cx, cy), z2);
       return;
     }
     // 한 손가락: 많이 움직였으면 탭 후보에서 뺀다(지도 이동은 Leaflet dragging 에 맡긴다)
@@ -2184,32 +3010,34 @@ h1, h2, p { margin: 0; }
     var dz = touchGesture.dragZoom;
     if (dz) {
       if (touches.length > 0) { cancelDragZoom(map); return; }
-      var z0 = dz.z0, anchor = dz.anchor, moved = dz.moved;
+      var z0 = dz.z0, anchor = dz.anchorLatLng, moved = dz.moved;
       touchGesture.dragZoom = null;
       try { if (map.dragging && !map.dragging.enabled()) map.dragging.enable(); } catch (e2) {}
       if (moved) {
-        try { map.setZoom(snapZoomQuarter(map.getZoom()), { animate: false }); } catch (e3) {}
+        // 손을 뗄 때 0.25 단위로 스냅해 한 번만 확정한다
+        commitZoomPreview(map, dz, dz.anchorLatLng, dz.anchorPoint, dz.zoom);
       }
       touchGesture.lastTap = null;
       touchGesture.tap = null;
       suppressGestureClick(500);
       if (e.preventDefault) e.preventDefault(); // 합성 click 억제
       if (!moved) {
-        // 두 번 탭 = 한 단계 확대
+        // 두 번 탭 = 한 단계 확대(타일이 사라지지 않게 애니메이션 확대로)
         var zNext = Math.min(ZOOM_MAX, Math.round(z0 * 2) / 2 + 1);
-        try { map.setZoomAround(anchor, zNext, { animate: false }); } catch (e4) {}
+        try { map.setZoomAround(anchor, zNext, { animate: true }); } catch (e4) {}
       }
       return;
     }
     if (touchGesture.pinch) {
       if (touches.length < 2) {
+        var p = touchGesture.pinch;
         touchGesture.pinch = null;
         touchGesture.lastTap = null;
         touchGesture.tap = null;
         suppressGestureClick(450);
         if (e.preventDefault) e.preventDefault();
-        // 핀치가 끝나면 0.25 단위로 스냅
-        try { map.setZoom(snapZoomQuarter(map.getZoom()), { animate: false }); } catch (e5) {}
+        // 핀치가 끝나면 0.25 단위로 스냅해 한 번만 확정한다
+        if (p.moved) commitZoomPreview(map, p, p.anchorLatLng, p.anchorPoint, p.zoom);
       }
       return;
     }
@@ -2413,6 +3241,8 @@ h1, h2, p { margin: 0; }
     var r = REGIONS[region];
     if (!r) return;
     state.region = region;
+    // 지역 버튼으로 옮기면 지역 선택(시내 한 곳만)은 해제한다
+    if (state.cityFilter) { state.cityFilter = null; renderAreaChip(); renderSegmented(); }
     renderPills();
     goTo(r.lat, r.lng, r.zoom);
   }
@@ -2434,6 +3264,7 @@ h1, h2, p { margin: 0; }
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
       state.userPos = { lat: lat, lng: lng, accuracy: pos.coords.accuracy };
       state.region = 'nearby';
+      if (state.cityFilter) { state.cityFilter = null; renderAreaChip(); renderSegmented(); }
       renderPills();
       showUserMarker(lat, lng, pos.coords.accuracy);
       goTo(lat, lng, 12);
@@ -2684,6 +3515,30 @@ h1, h2, p { margin: 0; }
       if (!cam.url && cam.ch != null) cam.url = daeguStreamUrl(cam.ch);
       return Promise.resolve(cam);
     }
+    if (cam.kind === 'sejong') {
+      return resolveSejongUrl(cam).then(function (url) { return applyResolvedUrl(cam, url); });
+    }
+    if (cam.kind === 'kbs') {
+      return resolveKbsUrl(cam).then(function (url) { return applyResolvedUrl(cam, url); });
+    }
+    if (cam.kind !== 'ex' && cam.kind !== 'its' && CITY_SOURCE_DEFS[cam.kind]) {
+      // 그 밖의 시·도 소스: 목록을 다시 받아 이 카메라의 주소를 새로 찾는다
+      return fetchCityAll(cam.kind, true).then(function (list) {
+        var found = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === cam.id) { found = list[i]; break; }
+        }
+        if (!found) {
+          for (var j = 0; j < list.length; j++) {
+            if (list[j].name === cam.name && haversineKm(cam.lat, cam.lng, list[j].lat, list[j].lng) < 0.25) {
+              found = list[j]; break;
+            }
+          }
+        }
+        if (found) { applyResolvedUrl(cam, found.url); return found; }
+        return null;
+      });
+    }
     var bbox = {
       minLng: Math.max(124.0, cam.lng - 0.01), maxLng: Math.min(132.0, cam.lng + 0.01),
       minLat: Math.max(33.0, cam.lat - 0.01), maxLat: Math.min(39.5, cam.lat + 0.01)
@@ -2711,12 +3566,11 @@ h1, h2, p { margin: 0; }
   function resolveErrInfo(kind, err) {
     var label = KIND_LABEL[kind] || '카메라';
     if (err && err.noVideoUrl) {
-      return {
-        title: '이 카메라 영상 주소를 찾지 못했어요',
-        sub: kind === 'gg'
-          ? '경기도 교통정보센터 CCTV 안내 창에 영상 주소가 없었어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.'
-          : '서울 TOPIS에서 영상 주소를 받지 못했어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.'
-      };
+      var sub = '서울 TOPIS에서 영상 주소를 받지 못했어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.';
+      if (kind === 'gg') sub = '경기도 교통정보센터 CCTV 안내 창에 영상 주소가 없었어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.';
+      else if (kind === 'sejong') sub = '세종 스마트시티 CCTV 안내 페이지에서 방송 번호를 찾지 못했어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.';
+      else if (kind === 'kbs') sub = 'KBS 재난포털에서 영상 주소를 받지 못했어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.';
+      return { title: '이 카메라 영상 주소를 찾지 못했어요', sub: sub };
     }
     if (err && err.status) {
       return { title: '영상 서버 오류 (' + err.status + ')', sub: label + ' 영상 주소를 새로 받지 못했어요. 잠시 후 ↻ 다시 연결을 눌러 보세요.' };
@@ -2732,15 +3586,15 @@ h1, h2, p { margin: 0; }
     var token = playToken;
     els.btnExternal.href = cam.url || '#';
     showVideoOverlay('loading', '영상 연결 중…', '수 초~수십 초 지연될 수 있어요');
-    var dynamicUrl = cam.kind === 'gg' || cam.kind === 'seoul';
+    var dynamicUrl = !!DYNAMIC_URL_KINDS[cam.kind];
     if (dynamicUrl || (refreshUrl && cam.kind !== 'daegu')) {
-      // 경기도·서울은 열 때마다·다시 연결 때마다 영상 주소를 새로 받는다(토큰 만료 방지)
+      // 경기도·서울·세종·KBS 는 열 때마다·다시 연결 때마다 영상 주소를 새로 받는다(토큰 만료 방지)
       refreshCameraUrl(cam).then(function (fresh) {
         if (token !== playToken) return;
         var c = fresh || getCam(cam.id) || cam;
         if (!c.url) { failPlayback(token, resolveErrInfo(cam.kind, null)); return; }
         els.btnExternal.href = c.url;
-        // gg/seoul 은 방금 받은 새 주소라 실패하면 한 번 더 새로 받을 수 있게 alreadyRefreshed=false
+        // 방금 받은 새 주소라 실패하면 한 번 더 새로 받을 수 있게 alreadyRefreshed=false
         playStream(c, token, c.url, dynamicUrl ? false : true);
       }, function (err) {
         if (token !== playToken) return;
@@ -2800,6 +3654,7 @@ h1, h2, p { margin: 0; }
       };
       if (cam.refId != null) favEntry.refId = cam.refId;
       if (cam.ch != null) favEntry.ch = cam.ch;
+      if (cam.detailUrl) favEntry.detailUrl = cam.detailUrl;
       state.favorites.set(cam.id, favEntry);
       toast('즐겨찾기에 추가했어요');
     }
@@ -2870,11 +3725,81 @@ h1, h2, p { margin: 0; }
   window.__handleBack = function () {
     try {
       if (!els.playerOverlay.hidden) { closePlayer(); return true; }
+      if (els.areaSheet && !els.areaSheet.hidden) { closeAreaSheet(); return true; }
       if (!els.settingsOverlay.hidden) { closeSettings(); return true; }
       if (state.searchOpen) { setSearchOpen(false); return true; }
     } catch (e) {}
     return false;
   };
+
+  // ---------------------------------------------------------------------------
+  // 지역 선택 시트 (v1.1.0) — 권역별로 시내 소스를 고른다
+  // ---------------------------------------------------------------------------
+  function buildAreaSheet() {
+    if (!els.areaGroups) return;
+    els.areaGroups.textContent = '';
+    for (var gi = 0; gi < AREA_GROUPS.length; gi++) {
+      var grp = AREA_GROUPS[gi];
+      var box = document.createElement('div');
+      box.className = 'area-group';
+      var title = document.createElement('div');
+      title.className = 'area-group-title';
+      title.textContent = grp.title;
+      box.appendChild(title);
+      var grid = document.createElement('div');
+      grid.className = 'area-grid';
+      for (var ki = 0; ki < grp.kinds.length; ki++) {
+        var k = grp.kinds[ki];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'area-btn';
+        b.setAttribute('data-city', k);
+        var dot = document.createElement('span');
+        dot.className = 'adot';
+        dot.setAttribute('aria-hidden', 'true');
+        b.appendChild(dot);
+        b.appendChild(document.createTextNode(KIND_LABEL[k] || k));
+        grid.appendChild(b);
+      }
+      box.appendChild(grid);
+      els.areaGroups.appendChild(box);
+    }
+  }
+
+  function openAreaSheet() {
+    if (!els.areaSheet) return;
+    els.areaSheet.hidden = false;
+    renderAreaSheetMarks();
+  }
+  function closeAreaSheet() {
+    if (!els.areaSheet) return;
+    els.areaSheet.hidden = true;
+  }
+
+  // 지역 선택 결과를 반영한다. kind=null/'all' 이면 전체 지역(시내 전체)
+  function pickArea(kind) {
+    closeAreaSheet();
+    if (kind !== 'all' && !CITY_LABEL[kind]) return;
+    if (kind === 'all') {
+      state.cityFilter = null;
+      renderAreaChip();
+      renderList();
+      renderStatus();
+      syncMarkers();
+      if (state.region !== 'fav') scheduleLoad();
+      return;
+    }
+    var c = SOURCE_CENTERS[kind] || { lat: 36.5, lng: 127.8, zoom: 11 };
+    state.cityFilter = kind;
+    state.typeFilter = 'city';
+    if (state.region && state.region !== 'fav') state.region = null;
+    renderSegmented();
+    renderAreaChip();
+    renderPills();
+    goTo(c.lat, c.lng, c.zoom || 11);
+    renderStatus();
+    syncMarkers();
+  }
 
   // ---------------------------------------------------------------------------
   // 이벤트 연결
@@ -2892,6 +3817,17 @@ h1, h2, p { margin: 0; }
       var b = e.target && e.target.closest ? e.target.closest('button[data-type]') : null;
       if (b) setTypeFilter(b.getAttribute('data-type'));
     });
+
+    // 지역 선택 시트
+    if (els.areaBtn) els.areaBtn.addEventListener('click', openAreaSheet);
+    if (els.areaClose) els.areaClose.addEventListener('click', closeAreaSheet);
+    if (els.areaSheet) {
+      els.areaSheet.addEventListener('click', function (e) {
+        if (e.target === els.areaSheet) { closeAreaSheet(); return; }
+        var b = e.target && e.target.closest ? e.target.closest('.area-btn[data-city]') : null;
+        if (b) pickArea(b.getAttribute('data-city'));
+      });
+    }
 
     els.reloadBtn.addEventListener('click', reloadAll);
     els.locateBtn.addEventListener('click', locateUser);
@@ -2954,10 +3890,20 @@ h1, h2, p { margin: 0; }
   }
 
   function setTypeFilter(t) {
-    if (t !== 'all' && ALL_KINDS.indexOf(t) === -1) return;
-    if (state.typeFilter === t) return;
-    state.typeFilter = t;
+    if (t === 'all' || t === 'ex' || t === 'its' || t === 'city') {
+      if (state.typeFilter === t && !state.cityFilter) return;
+      state.typeFilter = t;
+      state.cityFilter = null;
+    } else if (ALL_KINDS.indexOf(t) !== -1) {
+      // 예전(v1.0.x) 개별 소스 id 를 주면 시내 그룹 중 그 지역만 보여 준다
+      if (state.typeFilter === 'city' && state.cityFilter === t) return;
+      state.typeFilter = 'city';
+      state.cityFilter = t;
+    } else {
+      return;
+    }
     renderSegmented();
+    renderAreaChip();
     renderList();
     renderStatus();
     syncMarkers();
@@ -2967,10 +3913,28 @@ h1, h2, p { margin: 0; }
   // ---------------------------------------------------------------------------
   // 시작
   // ---------------------------------------------------------------------------
+  // 확인·시험용: 지금 화면에 있는 지도 타일 상태(제스처 중 지도가 비지 않는지 점검)
+  function snapshotTileState() {
+    var imgs = [];
+    try { imgs = Array.prototype.slice.call(document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile')); } catch (e) {}
+    var zs = {};
+    var loaded = 0;
+    for (var i = 0; i < imgs.length; i++) {
+      var m = /\/(\d+)\/\d+\/\d+\.png/.exec(imgs[i].src || '');
+      if (m) zs[m[1]] = (zs[m[1]] || 0) + 1;
+      if (imgs[i].classList.contains('leaflet-tile-loaded')) loaded++;
+    }
+    var levels = document.querySelectorAll('.leaflet-tile-container').length;
+    var m2 = state.map || null;
+    return { tiles: imgs.length, loaded: loaded, zs: zs, levels: levels, zoom: m2 ? m2.getZoom() : null, animating: !!(m2 && m2._animatingZoom) };
+  }
+
   function boot() {
     cacheEls();
     bindEvents();
+    buildAreaSheet();
     renderSegmented();
+    renderAreaChip();
     renderPills();
     renderFavButton();
     var mapOk = initMap();
@@ -2981,10 +3945,22 @@ h1, h2, p { margin: 0; }
     window.__cctvZoom = function () { return state.map ? state.map.getZoom() : null; };
     window.__cctv = {
       state: state, loadCameras: loadCameras, openPlayer: openPlayer, goTo: goTo,
+      currentBbox: currentBbox, inSeoulCenter: inSeoulCenter, snapshotTileState: snapshotTileState,
       parseItsText: parseItsText, parseItsXml: parseItsXml, responseSample: responseSample,
       detectIssuePhrase: detectIssuePhrase, classifyError: classifyError,
       parseGitsList: parseGitsList, parseDaeguList: parseDaeguList, daeguStreamUrl: daeguStreamUrl,
-      setTypeFilter: setTypeFilter, clearSourceCaches: clearSourceCaches
+      setTypeFilter: setTypeFilter, clearSourceCaches: clearSourceCaches,
+      pickArea: pickArea, openAreaSheet: openAreaSheet, closeAreaSheet: closeAreaSheet,
+      kindEligible: kindEligible, kindPasses: kindPasses, kindsForCurrentFilter: kindsForCurrentFilter,
+      CITY_KINDS: CITY_KINDS, ALL_KINDS: ALL_KINDS, KIND_LABEL: KIND_LABEL, SOURCE_CENTERS: SOURCE_CENTERS,
+      CITY_SOURCE_DEFS: CITY_SOURCE_DEFS, fixIncheonUrl: fixIncheonUrl, encodeHangulUrl: encodeHangulUrl,
+      parseSejongPage: parseSejongPage, sejongStreamUrl: sejongStreamUrl, cleanAsanName: cleanAsanName,
+      parseIncheonList: parseIncheonList, parseSejongList: parseSejongList, parseGwangjuList: parseGwangjuList,
+      parseChangwonList: parseChangwonList, parseItcousList: parseItcousList, parseGunsanList: parseGunsanList,
+      parseGeojeList: parseGeojeList, parseAsanList: parseAsanList, parseBusanList: parseBusanList,
+      parseUlsanList: parseUlsanList, parseCheongjuList: parseCheongjuList, parseGyeongjuList: parseGyeongjuList,
+      parseGumiList: parseGumiList, parseGoyangList: parseGoyangList, parseKbsList: parseKbsList,
+      refreshCameraUrl: refreshCameraUrl
     };
   }
 

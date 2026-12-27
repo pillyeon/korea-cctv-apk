@@ -49,8 +49,10 @@ import java.util.Locale;
  *   브리지가 없거나 실패하면 JS fetch로 다시 시도한다.
  * - v1.0.3부터 경기도교통정보센터(GITS)·서울 TOPIS·대구광역시 목록도 같은 브리지로 부른다.
  *   서울 TOPIS 목록은 POST 폼(pageIndex, pageSize)만 받아서 POST용 httpPostAsync 브리지를 따로 둔다.
- *   브리지가 허용하는 주소는 https://openapi.its.go.kr:9443/, https://gits.gg.go.kr/, https://topis.seoul.go.kr/,
- *   https://car.daegu.go.kr/ 네 곳뿐이다.
+ * - v1.1.0부터 전국 17개 시·도 교통정보센터(인천·세종·광주·창원·여수·군산·거제·아산·부산·울산·청주·
+ *   경주·구미·고양·당진·제천)·KBS 재난포털 목록도 부른다. 세종(sjn-request-verb)·광주(Accept/Referer)처럼
+ *   커스텀 헤더가 필요한 곳이 있어 httpRequestAsync(method, url, body, contentType, referer, extraHeadersJson)
+ *   하나로 일반화했다. 브리지가 허용하는 주소는 아래 ALLOWED_PREFIXES 뿐이다.
  * - CCTV 영상은 http://cctvsec.ktict.co.kr/... (HTTP) 로 제공되므로 usesCleartextTraffic + MIXED_CONTENT_ALWAYS_ALLOW.
  * - 📍 내 주변 버튼의 위치 요청은 안드로이드 런타임 권한을 받아 WebView 위치(Geolocation)로 전달한다.
  */
@@ -60,12 +62,32 @@ public class MainActivity extends Activity {
     private static final int PAGE_BG = Color.parseColor("#F4F7FB");
     private static final int REQ_LOCATION = 1001;
 
-    /** 네이티브 HTTP 브리지가 허용하는 주소 접두어 (ITS OpenAPI · 경기도 GITS · 서울 TOPIS · 대구). */
+    /** 네이티브 HTTP 브리지가 허용하는 주소 접두어 (ITS OpenAPI · 경기도 GITS · 서울 TOPIS · 대구 · 전국 시·도 · KBS 재난). */
     private static final String[] ALLOWED_PREFIXES = {
             "https://openapi.its.go.kr:9443/",
             "https://gits.gg.go.kr/",
             "https://topis.seoul.go.kr/",
-            "https://car.daegu.go.kr/"
+            "https://car.daegu.go.kr/",
+            // v1.1.0 — 전국 시·도 교통정보센터 (모두 키 없이 공개된 목록·해석 API)
+            "https://www.fitic.go.kr/",      // 인천 교통정보센터 (목록)
+            "https://cctv.fitic.go.kr/",      // 인천 영상 호스트(목록의 HTTPADDR 치환 안내용)
+            "https://smart.sejong.go.kr/",    // 세종 스마트시티 (목록·재생 페이지)
+            "https://www.gjtic.go.kr/",       // 광주 교통정보센터
+            "https://utis.changwon.go.kr/",   // 창원 UTIS (HTML 목록)
+            "https://its.yeosu.go.kr/",       // 여수시
+            "https://its.gunsan.go.kr/",      // 군산시
+            "https://its.geoje.go.kr/",       // 거제시
+            "https://its.asan.go.kr/",        // 아산시
+            "https://its.busan.go.kr/",       // 부산 ITS
+            "https://its.ulsan.kr/",          // 울산 ITS
+            "http://www.cjits.go.kr/",        // 청주 CJITS (HTTP만 열림 · usesCleartextTraffic)
+            "https://its.gyeongju.go.kr/",    // 경주시
+            "https://its.gumi.go.kr/",        // 구미시
+            "https://its.goyang.go.kr/",      // 고양시
+            "https://its.dangjin.go.kr/",     // 당진시
+            "https://its.jecheon.go.kr/",     // 제천시
+            "https://d.kbs.co.kr/",           // KBS 재난포털 (목록)
+            "https://kbsapi.loomex.net/"      // KBS 재난 CCTV 재생 주소 받기
     };
 
     private static boolean isAllowedUrl(String url) {
@@ -356,13 +378,27 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 목록 API 전용 네이티브 GET/POST 브리지
-    //   JS: AndroidCctv.httpGetAsync(requestId, url)
-    //       AndroidCctv.httpPostAsync(requestId, url, body)  — 서울 TOPIS 목록용(POST 폼)
+    // 목록 API 전용 네이티브 HTTP 브리지
+    //   JS: AndroidCctv.httpRequestAsync(requestId, method, url, body, contentType, referer, extraHeadersJson)
+    //       (v1.1.0 일반화 — GET/POST 모두, Content-Type·Referer·임의 헤더 지정 가능)
+    //       AndroidCctv.httpGetAsync(requestId, url) / AndroidCctv.httpPostAsync(requestId, url, body)
+    //       (v1.0.x 호환 — 같은 경로를 그대로 쓴다)
     //   → window.__onNativeHttp(requestId, status, body, error)
     // ---------------------------------------------------------------------------------------------
 
     public class CctvBridge {
+
+        @JavascriptInterface
+        public void httpRequestAsync(final String requestId, final String method, final String url,
+                                     final String body, final String contentType, final String referer,
+                                     final String extraHeadersJson) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    doNativeRequest(requestId, method, url, body, contentType, referer, extraHeadersJson);
+                }
+            }, "cctv-http-req").start();
+        }
 
         @JavascriptInterface
         public void httpGetAsync(final String requestId, final String url) {
@@ -386,70 +422,23 @@ public class MainActivity extends Activity {
     }
 
     private void doNativeGet(String requestId, String url) {
-        int status = 0;
-        String body = "";
-        String error = "";
-        HttpURLConnection conn = null;
-        try {
-            if (requestId == null || url == null || !isAllowedUrl(url)) {
-                error = "blocked";
-            } else {
-                URL current = new URL(url);
-                for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                    // 리다이렉트도 허용한 주소 안일 때만 따라간다(요청·API 키가 다른 서버로 새지 않게).
-                    if (!isAllowedUrl(current.toString())) {
-                        error = "blocked_redirect";
-                        status = 0;
-                        break;
-                    }
-                    conn = (HttpURLConnection) current.openConnection();
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(10000);
-                    conn.setRequestMethod("GET");
-                    conn.setInstanceFollowRedirects(false);
-                    // ITS는 getType=json 이어도 XML·HTML을 돌려줄 때가 있어 XML도 받아들인다.
-                    conn.setRequestProperty("Accept", "application/json, application/xml, text/xml, */*;q=0.8");
-                    conn.setRequestProperty("Accept-Charset", "UTF-8");
-                    int code = conn.getResponseCode();
-                    String location = (code >= 300 && code < 400) ? conn.getHeaderField("Location") : null;
-                    if (location != null && code != 304 && hop < MAX_REDIRECTS) {
-                        URL next = new URL(current, location);
-                        conn.disconnect();
-                        conn = null;
-                        current = next;
-                        continue;
-                    }
-                    status = code;
-                    InputStream in = null;
-                    try {
-                        in = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
-                        body = readAll(in, charsetOf(conn.getContentType()));
-                    } finally {
-                        if (in != null) {
-                            try {
-                                in.close();
-                            } catch (Throwable ignored) {
-                            }
-                        }
-                    }
-                    break;
-                }
-            }
-        } catch (Throwable t) {
-            error = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage());
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.disconnect();
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        deliverNativeHttp(requestId, status, body, error);
+        doNativeRequest(requestId, "GET", url, null, null, null, null);
     }
 
     /** 서울 TOPIS 목록처럼 POST 폼(pageIndex=..&pageSize=..)만 받는 요청을 대신 보낸다. */
     private void doNativePost(String requestId, String url, String body) {
+        doNativeRequest(requestId, "POST", url, body,
+                "application/x-www-form-urlencoded; charset=UTF-8", null, null);
+    }
+
+    /**
+     * 목록·해석 요청을 대신 보내는 공통 경로.
+     *   · 허용 접두어(ALLOWED_PREFIXES)로 시작하는 주소만 보낸다(리다이렉트 포함).
+     *   · POST는 body를 그대로, Content-Type이 없으면 폼(urlencoded)으로 보낸다.
+     *   · extraHeadersJson은 {"sjn-request-verb":"find","Accept":"application/json"} 같은 추가 헤더.
+     */
+    private void doNativeRequest(String requestId, String method, String url, String body,
+                                 String contentType, String referer, String extraHeadersJson) {
         int status = 0;
         String respBody = "";
         String error = "";
@@ -458,10 +447,13 @@ public class MainActivity extends Activity {
             if (requestId == null || url == null || !isAllowedUrl(url)) {
                 error = "blocked";
             } else {
+                String m = (method == null ? "GET" : method.trim().toUpperCase(Locale.ROOT));
+                boolean isPost = "POST".equals(m);
+                if (!isPost) m = "GET";
+                byte[] payload = isPost ? (body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8)) : null;
                 URL current = new URL(url);
-                byte[] payload = (body == null ? "" : body).getBytes(StandardCharsets.UTF_8);
                 for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                    // 리다이렉트도 허용한 주소 안일 때만 따라간다.
+                    // 리다이렉트도 허용한 주소 안일 때만 따라간다(요청이 다른 서버로 새지 않게).
                     if (!isAllowedUrl(current.toString())) {
                         error = "blocked_redirect";
                         status = 0;
@@ -469,23 +461,41 @@ public class MainActivity extends Activity {
                     }
                     conn = (HttpURLConnection) current.openConnection();
                     conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(12000);
-                    conn.setRequestMethod("POST");
+                    conn.setReadTimeout(15000);
+                    conn.setRequestMethod(m);
                     conn.setInstanceFollowRedirects(false);
-                    conn.setDoOutput(true);
-                    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-                    conn.setRequestProperty("Accept", "application/json, */*;q=0.8");
+                    // ITS는 getType=json 이어도 XML·HTML을 돌려줄 때가 있어 XML·HTML도 받아들인다.
+                    conn.setRequestProperty("Accept", "application/json, text/html, text/plain, application/xml, text/xml, */*;q=0.8");
                     conn.setRequestProperty("Accept-Charset", "UTF-8");
-                    OutputStream out = null;
-                    try {
-                        out = conn.getOutputStream();
-                        out.write(payload);
-                        out.flush();
-                    } finally {
-                        if (out != null) {
-                            try {
-                                out.close();
-                            } catch (Throwable ignored) {
+                    // 일부 지자체 사이트가 기본 UA(Dalvik)를 막는 경우가 있어 브라우저 UA를 보낸다.
+                    conn.setRequestProperty("User-Agent",
+                            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+                    if (referer != null && !referer.isEmpty()) {
+                        conn.setRequestProperty("Referer", referer);
+                    }
+                    if (isPost) {
+                        conn.setDoOutput(true);
+                        String ct = (contentType == null || contentType.isEmpty())
+                                ? "application/x-www-form-urlencoded; charset=UTF-8" : contentType;
+                        conn.setRequestProperty("Content-Type", ct);
+                    }
+                    applyExtraHeaders(conn, extraHeadersJson);
+                    if (isPost) {
+                        try {
+                            conn.setFixedLengthStreamingMode(payload.length);
+                        } catch (Throwable ignored) {
+                        }
+                        OutputStream out = null;
+                        try {
+                            out = conn.getOutputStream();
+                            out.write(payload);
+                            out.flush();
+                        } finally {
+                            if (out != null) {
+                                try {
+                                    out.close();
+                                } catch (Throwable ignored) {
+                                }
                             }
                         }
                     }
@@ -525,6 +535,26 @@ public class MainActivity extends Activity {
             }
         }
         deliverNativeHttp(requestId, status, respBody, error);
+    }
+
+    /** extraHeadersJson({"name":"value",…})의 헤더를 요청에 추가한다. 연결을 깨뜨리는 헤더는 건너뛴다. */
+    private static void applyExtraHeaders(HttpURLConnection conn, String extraHeadersJson) {
+        if (extraHeadersJson == null || extraHeadersJson.trim().isEmpty()) return;
+        try {
+            JSONObject obj = new JSONObject(extraHeadersJson);
+            java.util.Iterator<String> it = obj.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (k == null || k.trim().isEmpty()) continue;
+                String kl = k.trim().toLowerCase(Locale.ROOT);
+                if (kl.equals("host") || kl.equals("content-length") || kl.equals("connection")
+                        || kl.equals("content-type") || kl.equals("referer")) {
+                    continue;
+                }
+                conn.setRequestProperty(k.trim(), obj.optString(k, ""));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void deliverNativeHttp(final String requestId, final int status, final String body, final String error) {
