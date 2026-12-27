@@ -31,7 +31,7 @@
   --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 22px rgba(15, 23, 42, .08);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', Roboto, sans-serif;
   font-size: 14px; line-height: 1.4; overscroll-behavior: none;
@@ -48,6 +48,8 @@ h1, h2, p { margin: 0; }
   height: 100vh; height: 100dvh;
   width: 100%; margin: 0 auto; background: var(--bg);
   position: relative; overflow: hidden;
+  /* v1.1.1 — 하단 시트 높이(px). JS가 3단계(접힘·기본·펼침)에 맞춰 바꾼다. 현위치 버튼도 이 값을 따라간다 */
+  --sheet-h: calc(45% - 36px);
 }
 @media (min-width: 700px) {
   body { background: #E7EDF4; }
@@ -96,7 +98,7 @@ h1, h2, p { margin: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- 지도 ---------- */
-.map-area { position: relative; flex: 0 0 55%; min-height: 0; background: #E7EDF4; overflow: hidden; }
+.map-area { position: relative; flex: 1 1 auto; min-height: 0; background: #E7EDF4; overflow: hidden; }
 #map { position: absolute; inset: 0; background: #E7EDF4; z-index: 1; }
 /* Android WebView·Chrome 이 핀치를 브라우저 확대로 가로채지 않게 앱의 자체 터치 제스처 핸들러가 전부 받는다 */
 #map, #map.leaflet-container { touch-action: none !important; -ms-touch-action: none !important; }
@@ -112,18 +114,26 @@ h1, h2, p { margin: 0; }
 .map-legend i.ex { background: var(--emerald); }
 .map-legend i.its { background: var(--amber); }
 .map-legend i.city { background: #0E84FF; }
-.map-fab {
-  position: absolute; right: 12px; bottom: 26px; z-index: 450;
-  width: 42px; height: 42px; border-radius: 50%;
-  background: #fff; color: var(--blue);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: var(--shadow);
+/* 현위치 버튼(v1.1.1) — 항상 하단 시트 바로 위 오른쪽에 따라다닌다(--sheet-h) */
+.locate-pill {
+  position: absolute; right: 12px; z-index: 470;
+  bottom: calc(var(--sheet-h) + 10px);
+  height: 40px; min-width: 96px; padding: 0 14px 0 11px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  background: #fff; color: var(--blue-dark); border: 1px solid #BFDCFF;
+  font-size: 13px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, .10), 0 8px 20px rgba(15, 23, 42, .18);
+  transition: bottom .26s cubic-bezier(.22, .8, .24, 1), background .15s;
+  touch-action: manipulation;
 }
-.map-fab:active { background: var(--blue-soft); }
-.map-fab svg { width: 22px; height: 22px; display: block; }
-.map-fab.spinning svg { animation: spin 1s linear infinite; }
+.locate-pill:active { background: var(--blue-soft); }
+.locate-pill svg { width: 18px; height: 18px; display: block; color: var(--blue); flex: 0 0 auto; }
+.locate-pill .loc-label { line-height: 1; }
+.locate-pill.spinning svg { animation: spin 1s linear infinite; }
+.app.sheet-dragging .locate-pill { transition: none; }
+@media (prefers-reduced-motion: reduce) { .locate-pill { transition: none; } }
 .map-toast {
-  position: absolute; left: 12px; right: 12px; bottom: 76px; z-index: 460;
+  position: absolute; left: 12px; right: 12px; bottom: 66px; z-index: 460;
   background: rgba(15, 23, 42, .88); color: #fff; font-size: 12px; line-height: 1.45;
   padding: 10px 12px; border-radius: 12px; text-align: center;
 }
@@ -167,23 +177,50 @@ h1, h2, p { margin: 0; }
   box-shadow: 0 0 0 6px rgba(14, 132, 255, .25), 0 1px 4px rgba(0, 0, 0, .3);
 }
 
-/* ---------- 하단 시트 ---------- */
+/* ---------- 하단 시트 (v1.1.1 — 올리기·내리기 3단계) ---------- */
 .sheet {
-  flex: 1 1 auto; min-height: 0; position: relative; z-index: 480;
+  flex: 0 0 auto; height: var(--sheet-h); min-height: 0; position: relative; z-index: 480;
   display: flex; flex-direction: column;
   background: var(--card); border-radius: 20px 20px 0 0;
   margin-top: -18px; box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+  overflow: hidden;
+  transition: height .26s cubic-bezier(.22, .8, .24, 1);
 }
-.filter-row { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px 14px; }
+.sheet.dragging { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+/* 접힘 상태에서는 손잡이 + 필터 줄만 남긴다(아래 내용은 잘림·터치 불가) */
+.sheet.collapsed .search-row, .sheet.collapsed .pills, .sheet.collapsed .list-head,
+.sheet.collapsed .list, .sheet.collapsed .utic-note, .sheet.collapsed .foot-note {
+  visibility: hidden; pointer-events: none;
+}
+.sheet.dragging .search-row, .sheet.dragging .pills, .sheet.dragging .list-head,
+.sheet.dragging .list, .sheet.dragging .utic-note, .sheet.dragging .foot-note {
+  pointer-events: none;
+}
+/* 드래그 손잡이 — 터치 영역 24px, 가운데 40×4 막대 */
+.sheet-drag-handle {
+  flex: 0 0 auto; position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 24px; padding: 0; margin: 0; background: transparent; border: 0;
+  cursor: grab; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.sheet-drag-handle .grip-bar {
+  display: block; width: 40px; height: 4px; border-radius: 999px; background: #CBD5E1;
+  pointer-events: none; transition: width .16s ease, background .16s ease;
+}
+.sheet-drag-handle.dragging { cursor: grabbing; }
+.sheet-drag-handle.dragging .grip-bar, .sheet-drag-handle:active .grip-bar { width: 46px; background: #94A3B8; transition: none; }
+.sheet-drag-handle:focus-visible { outline: 2px solid var(--blue); outline-offset: -5px; border-radius: 10px; }
+.filter-row { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 6px 10px 4px; touch-action: none; }
 .segmented {
-  flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; padding: 3px; background: #EEF2F7; border-radius: 12px;
-  overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto; min-width: 0; display: flex; gap: 2px; padding: 3px; background: #EEF2F7; border-radius: 11px;
+  overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x;
 }
 .segmented::-webkit-scrollbar { display: none; }
 .segmented button {
-  flex: 0 0 auto; white-space: nowrap; height: 34px; padding: 0 9px; border-radius: 9px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 13px; font-weight: 700; color: var(--ink-2);
+  flex: 0 0 auto; white-space: nowrap; height: 32px; padding: 0 7px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 12px; font-weight: 700; color: var(--ink-2);
   transition: background .15s, color .15s;
 }
 .segmented button .kdot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
@@ -197,12 +234,14 @@ h1, h2, p { margin: 0; }
 /* 지역 선택 칩(지역 ▾) — 칩 줄 오른쪽, 새로고침 옆 */
 .city-chip {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 1px;
-  height: 34px; padding: 0 8px; border-radius: 10px; white-space: nowrap;
+  height: 32px; padding: 0 7px; border-radius: 9px; white-space: nowrap;
   background: #EEF2F7; color: var(--ink-2); font-size: 11.5px; font-weight: 700;
 }
 .city-chip:active { background: #E2E8F0; }
 .city-chip.on { background: var(--blue-soft); color: var(--blue-dark); box-shadow: inset 0 0 0 1px #B9DBFF; }
 .city-chip .caret { font-size: 10px; opacity: .7; }
+.filter-row .icon-btn.small { width: 32px; height: 32px; border-radius: 9px; }
+.filter-row .icon-btn.small svg { width: 16px; height: 16px; }
 
 .search-row { flex: 0 0 auto; padding: 2px 14px 8px; }
 .search-box {
@@ -323,15 +362,27 @@ h1, h2, p { margin: 0; }
 .btn.small { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
 
 .warn-banner {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px;
   margin: 4px 4px 8px; padding: 10px 12px;
   background: #FFF7E6; border: 1px solid #FDE3AE; color: #92400E;
   border-radius: 12px; font-size: 12px; font-weight: 700;
 }
+.warn-banner .wb-text { flex: 1 1 150px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.warn-banner .wb-title { font-size: 12.5px; font-weight: 800; line-height: 1.35; }
+.warn-banner .wb-hint { font-size: 11px; font-weight: 600; line-height: 1.45; color: #A16207; }
+.warn-banner .wb-diag { font-size: 10.5px; font-weight: 600; line-height: 1.4; color: #B45309; opacity: .9; word-break: break-all; }
+.warn-banner .wb-actions { flex: 0 0 auto; display: flex; gap: 6px; margin-left: auto; }
 .warn-banner button {
-  flex: 0 0 auto; height: 30px; padding: 0 10px; border-radius: 9px;
+  flex: 0 0 auto; height: 32px; padding: 0 10px; border-radius: 9px;
   background: #fff; border: 1px solid #FDE3AE; font-size: 12px; font-weight: 700; color: #92400E;
 }
+.warn-banner button.key-btn { border-color: #B9DBFF; background: #E8F3FF; color: #0262C4; }
+.key-diag {
+  margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+  background: #FFF7E6; color: #92400E; font-size: 11.5px; font-weight: 700; line-height: 1.45;
+  word-break: break-all;
+}
+.key-diag small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; color: #A16207; }
 
 .foot-note {
   flex: 0 0 auto; padding: 7px 10px 9px; text-align: center; text-wrap: balance;
@@ -538,26 +589,31 @@ h1, h2, p { margin: 0; }
       <span><i class="its"></i>국도</span>
       <span><i class="city"></i>시내</span>
     </div>
-    <button class="map-fab" id="locateBtn" type="button" aria-label="내 위치로 이동">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
-        <line x1="12" y1="1.5" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22.5"/>
-        <line x1="1.5" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22.5" y2="12"/>
-      </svg>
-    </button>
     <div class="map-toast" id="mapToast" hidden></div>
   </section>
 
+  <!-- 현위치 버튼(v1.1.1) — 항상 하단 시트 바로 위 오른쪽에 따라다닌다 -->
+  <button class="locate-pill" id="locateBtn" type="button" aria-label="내 위치로 이동">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+      <line x1="12" y1="1.5" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22.5"/>
+      <line x1="1.5" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22.5" y2="12"/>
+    </svg><span class="loc-label">현위치</span>
+  </button>
+
   <!-- 하단 시트 -->
-  <section class="sheet">
-    <div class="filter-row">
+  <section class="sheet" id="sheet" data-snap="default">
+    <button class="sheet-drag-handle" id="sheetHandle" type="button" aria-label="목록 접기" aria-controls="sheet" aria-expanded="true">
+      <span class="grip-bar" aria-hidden="true"></span>
+    </button>
+    <div class="filter-row" id="filterRow">
       <div class="segmented" id="typeSeg" role="tablist" aria-label="도로 종류">
         <button type="button" data-type="all" class="on">전체</button>
         <button type="button" data-type="ex"><span class="kdot"></span>고속도로</button>
         <button type="button" data-type="its"><span class="kdot"></span>국도</button>
         <button type="button" data-type="city"><span class="kdot"></span>시내</button>
       </div>
-      <button class="city-chip" id="areaBtn" type="button" aria-label="지역 선택"><span id="areaBtnText">전체 지역</span> <span class="caret" aria-hidden="true">▾</span></button>
+      <button class="city-chip" id="areaBtn" type="button" aria-label="시내 지역 선택"><span id="areaBtnText">지역</span> <span class="caret" aria-hidden="true">▾</span></button>
       <button class="icon-btn small" id="reloadBtn" type="button" aria-label="새로고침">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
@@ -684,7 +740,7 @@ h1, h2, p { margin: 0; }
 <div class="modal-wrap" id="settingsOverlay" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <h2 id="settingsTitle">⚙️ API 키 설정</h2>
-    <p>전국 CCTV 목록은 국가교통정보센터(ITS) 오픈API에서 불러옵니다. 지금은 공개 기본 키(<b>test</b>)를 쓰고 있어요. 기본 키가 붙잡히거나 인증 오류가 나면 ITS에서 무료로 발급받은 개인 키를 넣어 주세요.</p>
+    <p>전국 CCTV 목록은 국가교통정보센터(ITS) 오픈API에서 불러옵니다. <span id="settingsIntroKey">지금은 공개 기본 키(<b>test</b>)를 쓰고 있어요. 기본 키가 붙잡히거나 인증 오류가 나면 ITS에서 무료로 발급받은 개인 키를 넣어 주세요.</span></p>
     <a class="modal-link" id="itsKeyLink" href="https://www.its.go.kr/opendata/opendataList?service=cctv">
       <span>ITS 오픈API CCTV 키 발급 페이지 열기</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
@@ -693,6 +749,7 @@ h1, h2, p { margin: 0; }
     <input id="apiKeyInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="test">
     <div class="modal-hint">발급받은 키를 붙여넣고 저장하면 이 기기에만 보관됩니다. 비워 두고 저장하면 기본 키(test)로 돌아갑니다.</div>
     <div class="key-status" id="keyStatus">지금은 기본 키(test)로 불러오고 있어요.</div>
+    <div class="key-diag" id="keyDiag" hidden></div>
     <div class="modal-actions">
       <button class="btn ghost" id="settingsCancel" type="button">취소</button>
       <button class="btn" id="settingsSave" type="button">저장하고 다시 불러오기</button>
@@ -950,7 +1007,9 @@ h1, h2, p { margin: 0; }
     markerLayer: null,
     userMarker: null,
     userCircle: null,
-    mapFailCount: 0
+    mapFailCount: 0,
+    itsDiag: '',              // v1.1.1 — ITS 키 거부/한도 초과 때의 마지막 서버 응답 요약(키 값 제외)
+    itsDiagKind: ''
   };
 
   var els = {};
@@ -1014,7 +1073,13 @@ h1, h2, p { margin: 0; }
     els.settingsReset = $('settingsReset');
     els.apiKeyInput = $('apiKeyInput');
     els.keyStatus = $('keyStatus');
+    els.keyDiag = $('keyDiag');
+    els.settingsIntroKey = $('settingsIntroKey');
     els.toast = $('toast');
+    els.app = document.querySelector('.app');
+    els.sheet = $('sheet');
+    els.sheetHandle = $('sheetHandle');
+    els.filterRow = $('filterRow');
   }
 
   // ---------------------------------------------------------------------------
@@ -2271,6 +2336,37 @@ h1, h2, p { margin: 0; }
     });
   }
 
+  // v1.1.1 — ITS 키 거부/한도 초과 때 '왜'인지 한눈에 보이도록 서버 응답 요약을 만든다.
+  //   키 값(apiKey·serviceKey·현재 저장된 키 문자열)은 어떤 형태로도 남기지 않는다.
+  function sanitizeDiag(s) {
+    var out = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    try {
+      var k = state.apiKey;
+      if (k && k !== DEFAULT_API_KEY && k.length >= 4) out = out.split(k).join('***');
+    } catch (e) {}
+    out = out.replace(/(apiKey|apikey|serviceKey|servicekey|service_key|key)\s*[=:]\s*[^&\s"'<>]+/gi, '$1=***');
+    out = out.replace(/(apiKey|serviceKey|service_key)(%3D|=)[^&\s"'<>]+/gi, '$1$2***');
+    return out.length > 80 ? out.slice(0, 80) + '…' : out;
+  }
+
+  function describeItsIssue(err) {
+    var status = err && err.status ? Number(err.status) : 0;
+    var code = err && err.code != null ? String(err.code) : '';
+    var msg = sanitizeDiag(err && (err.msg || ''));
+    var sample = sanitizeDiag(err && (err.sample || ''));
+    var parts = [];
+    if (status) parts.push('HTTP ' + status);
+    if (code) parts.push('코드 ' + code);
+    var kindWord = '';
+    if (status === 401 || status === 403 || code === '4005' || code === '401' || code === '403') kindWord = '인증 오류';
+    else if (status === 429 || code === '429') kindWord = '요청 한도 초과';
+    if (kindWord) parts.push(kindWord);
+    var tail = msg || sample;
+    if (tail && kindWord && tail.indexOf(kindWord) !== -1) tail = '';   // 같은 말이 두 번 나오지 않게
+    if (tail) parts.push(tail);
+    return parts.length ? parts.join(' · ') : '서버 응답 내용 없음';
+  }
+
   function classifyError(err) {
     if (!err) return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' };
     if (err.timeout) {
@@ -2285,10 +2381,12 @@ h1, h2, p { margin: 0; }
       || ((err.badJson || !code) ? detectIssuePhrase(err.sample || '') : null);
     if (status === 401 || status === 403 || code === '4005' || code === '401' || code === '403'
         || (phrase && phrase.kind === 'key')) {
-      return { keyIssue: true, title: 'API 키가 거부되었어요', body: '⚙️ 버튼을 눌러 국가교통정보센터에서 무료로 발급받은 개인 API 키를 입력해 주세요.' };
+      return { keyIssue: true, keyIssueKind: 'key', diag: describeItsIssue(err),
+               title: 'API 키가 거부되었어요', body: '⚙️ 버튼을 눌러 국가교통정보센터에서 무료로 발급받은 개인 API 키를 입력해 주세요.' };
     }
     if (status === 429 || code === '429' || (phrase && phrase.kind === 'limit')) {
-      return { keyIssue: true, title: '요청이 너무 많아 잠시 막혔어요', body: '잠시 후 다시 시도하거나, ⚙️ 버튼을 눌러 무료로 발급받은 개인 API 키를 넣어 주세요.' };
+      return { keyIssue: true, keyIssueKind: 'limit', diag: describeItsIssue(err),
+               title: '요청이 너무 많아 잠시 막혔어요', body: '잠시 후 다시 시도하거나, ⚙️ 버튼을 눌러 무료로 발급받은 개인 API 키를 넣어 주세요.' };
     }
     if (err.badJson) {
       var body = '국가교통정보센터 서버가 예상과 다른 응답을 보냈습니다. 잠시 후 다시 시도해 주세요.';
@@ -2448,11 +2546,24 @@ h1, h2, p { margin: 0; }
         state.typeErrors[r.type] = null;
         mergeType(r.type, r.list, bbox);
       } else {
-        state.typeErrors[r.type] = classifyError(r.err);
+        var ce = classifyError(r.err);
+        state.typeErrors[r.type] = ce;
+        // ITS(고속도로·국도) 키 거부/한도 초과면 마지막 응답 요약을 남긴다(배너·API 키 설정 창에 표시)
+        if (ce.keyIssue && (r.type === 'ex' || r.type === 'its')) {
+          state.itsDiag = ce.diag || '';
+          state.itsDiagKind = ce.keyIssueKind || '';
+        }
         failed.push(r);
       }
     }
-    state.lastError = (applicableCount > 0 && okCount === 0) ? classifyError(failed[0] && failed[0].err) : null;
+    state.lastError = null;
+    if (applicableCount > 0 && okCount === 0 && failed[0]) {
+      state.lastError = classifyError(failed[0].err);
+      if (state.lastError.keyIssue && (failed[0].type === 'ex' || failed[0].type === 'its')) {
+        state.itsDiag = state.lastError.diag || '';
+        state.itsDiagKind = state.lastError.keyIssueKind || '';
+      }
+    }
     if (okCount > 0) state.lastOkAt = Date.now();
     syncAll();
     // 여러 소스가 실패해도 토스트는 한 번만
@@ -2610,22 +2721,69 @@ h1, h2, p { margin: 0; }
       actions.appendChild(kb);
     }
     var icon = e.keyIssue ? '🔑' : (e.timeout ? '⏱️' : '📡');
-    return buildState(icon, e.title, e.body, actions);
+    var body = e.body + (e.keyIssue && e.diag ? ' (' + e.diag + ')' : '');
+    return buildState(icon, e.title, body, actions);
   }
 
   function buildWarnBanner(failedTypes) {
     var d = document.createElement('div');
     d.className = 'warn-banner';
-    var msg = document.createElement('span');
+    var sample = state.typeErrors[failedTypes[0]];
     var label = failedTypes.map(function (t) { return KIND_LABEL[t] || t; }).join('·');
     if (failedTypes.length > 2) label = (KIND_LABEL[failedTypes[0]] || failedTypes[0]) + ' 외 ' + (failedTypes.length - 1) + '곳';
-    var sample = state.typeErrors[failedTypes[0]];
-    msg.textContent = label + ' 목록을 불러오지 못했어요' + (sample && sample.keyIssue ? ' (API 키 확인)' : '');
+    var keyIssue = !!(sample && sample.keyIssue);
+    var issueKind = sample && sample.keyIssueKind;   // 'key' | 'limit'
+    var personal = state.apiKey !== DEFAULT_API_KEY;
+
+    var text = document.createElement('div');
+    text.className = 'wb-text';
+    var title = document.createElement('span');
+    title.className = 'wb-title';
+    if (keyIssue) {
+      title.textContent = label + (issueKind === 'limit' ? ' 요청 한도가 초과됐어요' : ' API 키가 거부됐어요');
+    } else {
+      title.textContent = label + ' 목록을 불러오지 못했어요';
+    }
+    text.appendChild(title);
+    if (keyIssue) {
+      var hint = document.createElement('span');
+      hint.className = 'wb-hint';
+      if (!personal) {
+        hint.textContent = issueKind === 'limit'
+          ? '기본 키(test)는 한도가 잦아요. ⚙️ 키 설정에서 무료로 발급받은 개인 키를 입력해 주세요.'
+          : '기본 키(test)는 차단이 잦아요. ⚙️ 키 설정에서 무료로 발급받은 개인 키를 입력해 주세요.';
+      } else {
+        hint.textContent = issueKind === 'limit'
+          ? '저장된 개인 키로 요청했지만 한도 초과 응답이 왔어요. 잠시 후 다시 시도해 주세요.'
+          : '저장된 개인 키가 거부됐어요. ⚙️ 키 설정에서 키를 확인해 주세요.';
+      }
+      text.appendChild(hint);
+      if (sample.diag) {
+        var dg = document.createElement('span');
+        dg.className = 'wb-diag';
+        dg.textContent = '최근 응답: ' + sample.diag;
+        text.appendChild(dg);
+      }
+    }
+    d.appendChild(text);
+
+    var actions = document.createElement('div');
+    actions.className = 'wb-actions';
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = '다시 시도';
     btn.addEventListener('click', function () { loadCameras(); });
-    d.appendChild(msg); d.appendChild(btn);
+    actions.appendChild(btn);
+    if (keyIssue) {
+      var kb = document.createElement('button');
+      kb.type = 'button';
+      kb.className = 'key-btn';
+      kb.textContent = '키 설정';
+      kb.setAttribute('aria-label', 'API 키 설정 열기');
+      kb.addEventListener('click', openSettings);
+      actions.appendChild(kb);
+    }
+    d.appendChild(actions);
     return d;
   }
 
@@ -2751,7 +2909,8 @@ h1, h2, p { margin: 0; }
 
   function renderAreaChip() {
     if (!els.areaBtnText) return;
-    els.areaBtnText.textContent = state.cityFilter ? (KIND_LABEL[state.cityFilter] || state.cityFilter) : '전체 지역';
+    // v1.1.1 — 기본 상태 문구를 '지역'으로 짧게(360px에서도 4칩이 잘리지 않게). 지역을 고르면 지명을 보여 준다
+    els.areaBtnText.textContent = state.cityFilter ? (KIND_LABEL[state.cityFilter] || state.cityFilter) : '지역';
     if (els.areaBtn) els.areaBtn.classList.toggle('on', !!state.cityFilter);
   }
 
@@ -3272,7 +3431,8 @@ h1, h2, p { margin: 0; }
       clearTimeout(guard);
       done();
       var msg = '위치 정보를 가져오지 못했어요';
-      if (err && err.code === 1) msg = '위치 권한이 꺼져 있어요. 설정에서 이 앱의 위치 권한을 허용해 주세요';
+      if (err && err.code === 1) msg = '위치 권한이 꺼져 있어요. 설정 → 앱 → 전국 CCTV → 권한 → 위치에서 허용해 주세요';
+      else if (err && err.code === 2) msg = '지금은 위치를 확인할 수 없어요. 잠시 후 다시 눌러 주세요';
       else if (err && err.code === 3) msg = '위치를 확인하는 데 시간이 걸려요. 잠시 후 다시 눌러 주세요';
       toast(msg);
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
@@ -3683,6 +3843,33 @@ h1, h2, p { margin: 0; }
     var personal = state.apiKey !== DEFAULT_API_KEY;
     els.keyStatus.textContent = personal ? '개인 API 키를 사용 중이에요.' : '지금은 기본 키(test)로 불러오고 있어요.';
     els.keyStatus.classList.toggle('personal', personal);
+    // v1.1.1 — 상단 설명도 지금 쓰는 키에 맞게 바꾼다(예전에는 개인 키를 저장해도 기본 키 문구가 그대로 남았다)
+    if (els.settingsIntroKey) {
+      if (personal) {
+        els.settingsIntroKey.textContent = '지금은 저장된 개인 API 키를 쓰고 있어요. 인증 오류나 요청 한도 초과가 나면 아래 최근 응답 안내를 확인하거나 새 키를 넣어 주세요.';
+      } else {
+        els.settingsIntroKey.innerHTML = '지금은 공개 기본 키(<b>test</b>)를 쓰고 있어요. 기본 키가 붙잡히거나 인증 오류가 나면 ITS에서 무료로 발급받은 개인 키를 넣어 주세요.';
+      }
+    }
+    renderKeyDiag();
+  }
+
+  // v1.1.1 — 마지막 ITS 키 거부/한도 초과 응답 요약(키 값은 넣지 않는다)
+  function renderKeyDiag() {
+    if (!els.keyDiag) return;
+    if (!state.itsDiag) {
+      els.keyDiag.hidden = true;
+      els.keyDiag.textContent = '';
+      return;
+    }
+    els.keyDiag.hidden = false;
+    els.keyDiag.textContent = '';
+    var head = document.createElement('span');
+    head.textContent = '마지막 ITS 응답: ' + state.itsDiag;
+    var sub = document.createElement('small');
+    sub.textContent = (state.apiKey !== DEFAULT_API_KEY ? '저장된 개인 API 키로 요청한 결과예요. ' : '기본 키(test)로 요청한 결과예요. ') + '키 값은 표시하지 않아요.';
+    els.keyDiag.appendChild(head);
+    els.keyDiag.appendChild(sub);
   }
 
   function openSettings() {
@@ -3705,6 +3892,8 @@ h1, h2, p { margin: 0; }
     state.selectedId = null;
     state.typeErrors = emptyTypeErrors();
     state.lastError = null;
+    state.itsDiag = '';
+    state.itsDiagKind = '';
     renderList(); renderStatus(); syncMarkers();
     toast(state.apiKey === DEFAULT_API_KEY ? '기본 키(test)로 다시 불러옵니다' : '새 API 키로 다시 불러옵니다');
     if (state.region === 'fav') state.region = null;
@@ -3728,6 +3917,7 @@ h1, h2, p { margin: 0; }
       if (els.areaSheet && !els.areaSheet.hidden) { closeAreaSheet(); return true; }
       if (!els.settingsOverlay.hidden) { closeSettings(); return true; }
       if (state.searchOpen) { setSearchOpen(false); return true; }
+      if (sheetSnap === 'expanded') { setSheetSnap('default', true); return true; }
     } catch (e) {}
     return false;
   };
@@ -3799,6 +3989,276 @@ h1, h2, p { margin: 0; }
     goTo(c.lat, c.lng, c.zoom || 11);
     renderStatus();
     syncMarkers();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 하단 시트 올리기·내리기 (v1.1.1) — 접힘 / 기본 / 펼침 3단계
+  //   · 손잡이(또는 필터 줄 빈 여백)를 위아래로 드래그하면 손가락을 따라 높이가 변하고,
+  //     손을 떼면 가장 가까운 단계로 부드럽게 스냅한다.
+  //   · 손잡이를 가볍게 탭하면 기본↔접힘(펼침→기본)으로 전환한다.
+  //   · 지도(.map-area)와 현위치 버튼은 --sheet-h 를 따라 함께 움직이고,
+  //     Leaflet invalidateSize({animate:false}) 는 전환이 끝난 뒤 한 번만 부른다(드래그 중 타일을 날리지 않음).
+  // ---------------------------------------------------------------------------
+  var SHEET_ANIM_MS = 280;
+  var SHEET_TAP_SLOP = 6;
+  var sheetSnap = 'default';    // 'collapsed' | 'default' | 'expanded'
+  var sheetMetrics = { collapsed: 0, default: 0, expanded: 0 };
+  var sheetDrag = null;
+  var sheetDragPointerId = null;
+  var sheetAnimTimer = 0;
+  var sheetClickSuppressUntil = 0;
+
+  function appHeightPx() {
+    return (els.app && els.app.clientHeight) || window.innerHeight || 0;
+  }
+
+  function measureSheetMetrics() {
+    var H = appHeightPx();
+    var topbarEl = document.querySelector('.topbar');
+    var topbarH = topbarEl ? topbarEl.getBoundingClientRect().height : 54;
+    // 접힘: 손잡이 + 필터 줄(4칩·지역·새로고침) + 아래 여백(+ 안전영역)
+    var safeB = 0;
+    try {
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:absolute;visibility:hidden;height:env(safe-area-inset-bottom,0px);';
+      document.body.appendChild(probe);
+      safeB = probe.getBoundingClientRect().height || 0;
+      document.body.removeChild(probe);
+    } catch (e) {}
+    var handleH = els.sheetHandle ? els.sheetHandle.getBoundingClientRect().height : 24;
+    var filterH = els.filterRow ? els.filterRow.getBoundingClientRect().height : 42;
+    var collapsed = Math.ceil(handleH + filterH + 16 + safeB);
+    // 기본: v1.1.0 비율(지도 55% + 시트 겹침 18px)과 같게
+    var def = Math.round(H - topbarH - H * 0.55 + 18);
+    // 펼침: 화면의 약 72%, 단 지도에 헤더·현위치 버튼·확대 버튼이 남을 만큼만(최소 지도 170px)
+    var expanded = Math.min(Math.round(H * 0.72), Math.round(H - topbarH - 170));
+    if (expanded < def) expanded = def;
+    if (def < collapsed) def = collapsed;
+    sheetMetrics = { collapsed: collapsed, default: def, expanded: expanded };
+    return sheetMetrics;
+  }
+
+  function sheetHeightFor(snap) {
+    if (snap === 'collapsed') return sheetMetrics.collapsed;
+    if (snap === 'expanded') return sheetMetrics.expanded;
+    return sheetMetrics.default;
+  }
+
+  function applySheetHeight(px) {
+    if (!els.sheet) return;
+    var v = Math.round(px * 10) / 10;
+    els.sheet.style.height = v + 'px';
+    if (els.app) els.app.style.setProperty('--sheet-h', v + 'px');
+  }
+
+  function updateSheetAria() {
+    if (els.sheet) {
+      els.sheet.setAttribute('data-snap', sheetSnap);
+      els.sheet.classList.toggle('collapsed', sheetSnap === 'collapsed');
+    }
+    if (els.sheetHandle) {
+      els.sheetHandle.setAttribute('data-snap', sheetSnap);
+      els.sheetHandle.setAttribute('aria-expanded', sheetSnap === 'collapsed' ? 'false' : 'true');
+      els.sheetHandle.setAttribute('aria-label',
+        sheetSnap === 'default' ? '목록 접기' : (sheetSnap === 'collapsed' ? '목록 펼치기' : '목록 기본 크기로'));
+    }
+  }
+
+  function afterSheetSettled() {
+    if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = 0; }
+    if (state.mapReady && state.map) {
+      try { state.map.invalidateSize({ animate: false }); } catch (e) {}
+    }
+  }
+
+  function setSheetSnap(snap, animate) {
+    measureSheetMetrics();
+    if (snap !== 'collapsed' && snap !== 'expanded') snap = 'default';
+    sheetSnap = snap;
+    if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = 0; }
+    els.sheet.classList.remove('dragging');
+    if (els.app) els.app.classList.remove('sheet-dragging');
+    if (els.sheetHandle) els.sheetHandle.classList.remove('dragging');
+    updateSheetAria();
+    applySheetHeight(sheetHeightFor(snap));
+    if (!animate) {
+      // 레이아웃이 반영된 다음 한 번만 지도 크기를 맞춘다
+      requestAnimationFrame(afterSheetSettled);
+      return;
+    }
+    sheetAnimTimer = setTimeout(afterSheetSettled, SHEET_ANIM_MS + 30);
+  }
+
+  function beginSheetDrag(startY) {
+    if (sheetDrag) return;
+    if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = 0; }
+    measureSheetMetrics();
+    var curH = els.sheet.getBoundingClientRect().height;
+    els.sheet.classList.add('dragging');
+    els.sheet.classList.remove('collapsed');   // 접힘에서 위로 끌 때 내용이 바로 드러나게
+    if (els.app) els.app.classList.add('sheet-dragging');
+    if (els.sheetHandle) els.sheetHandle.classList.add('dragging');
+    applySheetHeight(curH);
+    sheetDrag = { startY: startY, startH: curH, startSnap: sheetSnap, lastY: startY,
+                  startTime: (window.performance && performance.now ? performance.now() : Date.now()), moved: false };
+  }
+
+  function moveSheetDrag(clientY, ev) {
+    var d = sheetDrag;
+    if (!d) return;
+    var dy = clientY - d.startY;
+    if (!d.moved) {
+      if (Math.abs(dy) < SHEET_TAP_SLOP) return;
+      d.moved = true;
+    }
+    if (ev && ev.cancelable) { try { ev.preventDefault(); } catch (e) {} }
+    d.lastY = clientY;
+    var h = d.startH - dy;
+    if (h < sheetMetrics.collapsed) h = sheetMetrics.collapsed;
+    if (h > sheetMetrics.expanded) h = sheetMetrics.expanded;
+    applySheetHeight(h);
+  }
+
+  function endSheetDrag(clientY, cancelled) {
+    var d = sheetDrag;
+    if (!d) return;
+    sheetDrag = null;
+    els.sheet.classList.remove('dragging');
+    if (els.app) els.app.classList.remove('sheet-dragging');
+    if (els.sheetHandle) els.sheetHandle.classList.remove('dragging');
+    sheetClickSuppressUntil = Date.now() + 450;   // 뒤이어 오는 합성 click 은 무시
+    if (cancelled) { setSheetSnap(d.startSnap, true); return; }
+    var y = (typeof clientY === 'number') ? clientY : d.lastY;
+    var dy = y - d.startY;
+    var now = (window.performance && performance.now ? performance.now() : Date.now());
+    var dt = Math.max(1, now - d.startTime);
+    var vel = dy / dt;                             // px/ms, 양수 = 아래로
+    if (!d.moved) {
+      // 가볍게 탭: 기본→접힘, 접힘→기본, 펼침→기본
+      setSheetSnap(d.startSnap === 'default' ? 'collapsed' : 'default', true);
+      return;
+    }
+    var curH = d.startH - dy;
+    curH = clamp(curH, sheetMetrics.collapsed, sheetMetrics.expanded);
+    var stops = [sheetMetrics.collapsed, sheetMetrics.default, sheetMetrics.expanded];
+    var names = ['collapsed', 'default', 'expanded'];
+    var idx = 0, best = Infinity;
+    for (var i = 0; i < stops.length; i++) {
+      var dist = Math.abs(stops[i] - curH);
+      if (dist < best) { best = dist; idx = i; }
+    }
+    var startIdx = names.indexOf(d.startSnap);
+    // 짧고 빠르게 튕겼으면(160px 미만) 시작 단계에서 한 단계 이동, 길게 끌었으면 놓은 높이에서 가장 가까운 단계로
+    if (Math.abs(dy) < 160 && Math.abs(dy) >= 20 && vel > 0.5 && startIdx > 0) { setSheetSnap(names[startIdx - 1], true); return; }
+    if (Math.abs(dy) < 160 && Math.abs(dy) >= 20 && vel < -0.5 && startIdx < names.length - 1) { setSheetSnap(names[startIdx + 1], true); return; }
+    setSheetSnap(names[idx], true);
+  }
+
+  function onSheetDown(e, fromHandle) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (sheetDrag) return;
+    if (!fromHandle) {
+      var t = e.target;
+      if (t && t.closest && t.closest('button, a, input, select, textarea, .segmented')) return;
+    }
+    sheetDragPointerId = e.pointerId;
+    beginSheetDrag(e.clientY);
+    if (fromHandle) {
+      try { if (els.sheetHandle && els.sheetHandle.setPointerCapture) els.sheetHandle.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+    }
+  }
+  function onSheetMove(e) {
+    if (!sheetDrag || e.pointerId !== sheetDragPointerId) return;
+    moveSheetDrag(e.clientY, e);
+  }
+  function onSheetUp(e) {
+    if (!sheetDrag || e.pointerId !== sheetDragPointerId) return;
+    sheetDragPointerId = null;
+    try { if (els.sheetHandle && els.sheetHandle.releasePointerCapture) els.sheetHandle.releasePointerCapture(e.pointerId); } catch (err) {}
+    endSheetDrag(e.clientY, e.type === 'pointercancel');
+  }
+
+  function bindSheetDrag() {
+    var handle = els.sheetHandle;
+    if (!handle || !els.sheet) return;
+    if (window.PointerEvent) {
+      handle.addEventListener('pointerdown', function (e) { onSheetDown(e, true); });
+      if (els.filterRow) els.filterRow.addEventListener('pointerdown', function (e) { onSheetDown(e, false); });
+      window.addEventListener('pointermove', onSheetMove, { passive: false });
+      window.addEventListener('pointerup', onSheetUp);
+      window.addEventListener('pointercancel', onSheetUp);
+    } else {
+      // PointerEvent 를 모르는 예전 WebView — 터치·마우스 이벤트로 같은 동작
+      var touchId = null;
+      var tFind = function (list, id) { for (var i = 0; list && i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; };
+      var tStart = function (e, fromHandle) {
+        if (sheetDrag) return;
+        if (!fromHandle) {
+          var t = e.target;
+          if (t && t.closest && t.closest('button, a, input, select, textarea, .segmented')) return;
+        }
+        var tp = e.changedTouches && e.changedTouches[0];
+        if (!tp) return;
+        touchId = tp.identifier;
+        beginSheetDrag(tp.clientY);
+        if (!fromHandle && e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+      };
+      handle.addEventListener('touchstart', function (e) { tStart(e, true); }, { passive: true });
+      if (els.filterRow) els.filterRow.addEventListener('touchstart', function (e) { tStart(e, false); }, { passive: false });
+      window.addEventListener('touchmove', function (e) {
+        if (!sheetDrag) return;
+        var tp = tFind(e.touches, touchId);
+        if (tp) moveSheetDrag(tp.clientY, e);
+      }, { passive: false });
+      var tEnd = function (e) {
+        if (!sheetDrag) return;
+        var tp = tFind(e.changedTouches, touchId);
+        touchId = null;
+        endSheetDrag(tp ? tp.clientY : undefined, e.type === 'touchcancel');
+      };
+      window.addEventListener('touchend', tEnd);
+      window.addEventListener('touchcancel', tEnd);
+      var mStart = function (e, fromHandle) {
+        if (e.button !== 0) return;
+        if (!fromHandle) {
+          var t = e.target;
+          if (t && t.closest && t.closest('button, a, input, select, textarea, .segmented')) return;
+        }
+        beginSheetDrag(e.clientY);
+      };
+      handle.addEventListener('mousedown', function (e) { mStart(e, true); });
+      if (els.filterRow) els.filterRow.addEventListener('mousedown', function (e) { mStart(e, false); });
+      window.addEventListener('mousemove', function (e) { if (sheetDrag) moveSheetDrag(e.clientY, null); });
+      window.addEventListener('mouseup', function (e) { if (sheetDrag) endSheetDrag(e.clientY, false); });
+    }
+    // 키보드(Enter/Space)로 누른 경우 — 포인터·터치 탭은 위에서 처리하므로 잠깐 무시
+    handle.addEventListener('click', function () {
+      if (Date.now() < sheetClickSuppressUntil) return;
+      setSheetSnap(sheetSnap === 'default' ? 'collapsed' : 'default', true);
+    });
+  }
+
+  function onSheetResize() {
+    if (sheetDrag || sheetAnimTimer) return;
+    measureSheetMetrics();
+    applySheetHeight(sheetHeightFor(sheetSnap));
+    afterSheetSettled();
+  }
+
+  function getSheetState() {
+    var r = els.sheet ? els.sheet.getBoundingClientRect() : null;
+    return { snap: sheetSnap, metrics: sheetMetrics, height: r ? Math.round(r.height * 10) / 10 : 0,
+             top: r ? Math.round(r.top * 10) / 10 : 0 };
+  }
+
+  function initSheet() {
+    measureSheetMetrics();
+    updateSheetAria();
+    applySheetHeight(sheetHeightFor(sheetSnap));
+    bindSheetDrag();
+    window.addEventListener('resize', onSheetResize);
+    window.addEventListener('orientationchange', function () { setTimeout(onSheetResize, 80); });
   }
 
   // ---------------------------------------------------------------------------
@@ -3937,6 +4397,7 @@ h1, h2, p { margin: 0; }
     renderAreaChip();
     renderPills();
     renderFavButton();
+    initSheet();               // v1.1.1 — 시트 높이(--sheet-h)를 먼저 정한 뒤 지도를 만든다
     var mapOk = initMap();
     if (!mapOk) showMapFallback();
     loadCameras();
@@ -3960,7 +4421,9 @@ h1, h2, p { margin: 0; }
       parseGeojeList: parseGeojeList, parseAsanList: parseAsanList, parseBusanList: parseBusanList,
       parseUlsanList: parseUlsanList, parseCheongjuList: parseCheongjuList, parseGyeongjuList: parseGyeongjuList,
       parseGumiList: parseGumiList, parseGoyangList: parseGoyangList, parseKbsList: parseKbsList,
-      refreshCameraUrl: refreshCameraUrl
+      refreshCameraUrl: refreshCameraUrl,
+      setSheetSnap: setSheetSnap, getSheetState: getSheetState, measureSheetMetrics: measureSheetMetrics,
+      describeItsIssue: describeItsIssue, sanitizeDiag: sanitizeDiag, openSettings: openSettings
     };
   }
 
