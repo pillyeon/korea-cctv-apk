@@ -31,6 +31,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.Charset;
@@ -45,7 +46,11 @@ import java.util.Locale;
  * 휴대폰에서 직접 받아 지도(Leaflet)와 목록에 표시한다.
  *
  * - ITS 목록 요청은 CORS 영향이 없도록 네이티브 Java 브리지(AndroidCctv.httpGetAsync)로 먼저 시도하고,
- *   브리지가 없거나 실패하면 JS fetch로 다시 시도한다. (브리지는 openapi.its.go.kr:9443 만 허용)
+ *   브리지가 없거나 실패하면 JS fetch로 다시 시도한다.
+ * - v1.0.3부터 경기도교통정보센터(GITS)·서울 TOPIS·대구광역시 목록도 같은 브리지로 부른다.
+ *   서울 TOPIS 목록은 POST 폼(pageIndex, pageSize)만 받아서 POST용 httpPostAsync 브리지를 따로 둔다.
+ *   브리지가 허용하는 주소는 https://openapi.its.go.kr:9443/, https://gits.gg.go.kr/, https://topis.seoul.go.kr/,
+ *   https://car.daegu.go.kr/ 네 곳뿐이다.
  * - CCTV 영상은 http://cctvsec.ktict.co.kr/... (HTTP) 로 제공되므로 usesCleartextTraffic + MIXED_CONTENT_ALWAYS_ALLOW.
  * - 📍 내 주변 버튼의 위치 요청은 안드로이드 런타임 권한을 받아 WebView 위치(Geolocation)로 전달한다.
  */
@@ -55,8 +60,21 @@ public class MainActivity extends Activity {
     private static final int PAGE_BG = Color.parseColor("#F4F7FB");
     private static final int REQ_LOCATION = 1001;
 
-    /** 네이티브 HTTP 브리지가 허용하는 주소 접두어 (ITS OpenAPI만). */
-    private static final String ITS_ALLOWED_PREFIX = "https://openapi.its.go.kr:9443/";
+    /** 네이티브 HTTP 브리지가 허용하는 주소 접두어 (ITS OpenAPI · 경기도 GITS · 서울 TOPIS · 대구). */
+    private static final String[] ALLOWED_PREFIXES = {
+            "https://openapi.its.go.kr:9443/",
+            "https://gits.gg.go.kr/",
+            "https://topis.seoul.go.kr/",
+            "https://car.daegu.go.kr/"
+    };
+
+    private static boolean isAllowedUrl(String url) {
+        if (url == null) return false;
+        for (String prefix : ALLOWED_PREFIXES) {
+            if (url.startsWith(prefix)) return true;
+        }
+        return false;
+    }
 
     /** ITS가 리다이렉트를 보낼 때 따라갈 최대 횟수 (같은 ITS 주소 안에서만). */
     private static final int MAX_REDIRECTS = 3;
@@ -146,7 +164,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(false);
         s.setTextZoom(100);
 
-        // ITS OpenAPI(https://openapi.its.go.kr:9443)만 중계하는 네이티브 GET 브리지 (CORS 영향 없음)
+        // 목록 API(ITS·경기도 GITS·서울 TOPIS·대구)만 중계하는 네이티브 GET/POST 브리지 (CORS 영향 없음)
         webView.addJavascriptInterface(new CctvBridge(), "AndroidCctv");
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -338,8 +356,9 @@ public class MainActivity extends Activity {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // ITS OpenAPI 전용 네이티브 GET 브리지
+    // 목록 API 전용 네이티브 GET/POST 브리지
     //   JS: AndroidCctv.httpGetAsync(requestId, url)
+    //       AndroidCctv.httpPostAsync(requestId, url, body)  — 서울 TOPIS 목록용(POST 폼)
     //   → window.__onNativeHttp(requestId, status, body, error)
     // ---------------------------------------------------------------------------------------------
 
@@ -354,6 +373,16 @@ public class MainActivity extends Activity {
                 }
             }, "cctv-http").start();
         }
+
+        @JavascriptInterface
+        public void httpPostAsync(final String requestId, final String url, final String body) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    doNativePost(requestId, url, body);
+                }
+            }, "cctv-http-post").start();
+        }
     }
 
     private void doNativeGet(String requestId, String url) {
@@ -362,13 +391,13 @@ public class MainActivity extends Activity {
         String error = "";
         HttpURLConnection conn = null;
         try {
-            if (requestId == null || url == null || !url.startsWith(ITS_ALLOWED_PREFIX)) {
+            if (requestId == null || url == null || !isAllowedUrl(url)) {
                 error = "blocked";
             } else {
                 URL current = new URL(url);
                 for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                    // 리다이렉트도 ITS 주소 안일 때만 따라간다(API 키가 다른 서버로 새지 않게).
-                    if (!current.toString().startsWith(ITS_ALLOWED_PREFIX)) {
+                    // 리다이렉트도 허용한 주소 안일 때만 따라간다(요청·API 키가 다른 서버로 새지 않게).
+                    if (!isAllowedUrl(current.toString())) {
                         error = "blocked_redirect";
                         status = 0;
                         break;
@@ -417,6 +446,85 @@ public class MainActivity extends Activity {
             }
         }
         deliverNativeHttp(requestId, status, body, error);
+    }
+
+    /** 서울 TOPIS 목록처럼 POST 폼(pageIndex=..&pageSize=..)만 받는 요청을 대신 보낸다. */
+    private void doNativePost(String requestId, String url, String body) {
+        int status = 0;
+        String respBody = "";
+        String error = "";
+        HttpURLConnection conn = null;
+        try {
+            if (requestId == null || url == null || !isAllowedUrl(url)) {
+                error = "blocked";
+            } else {
+                URL current = new URL(url);
+                byte[] payload = (body == null ? "" : body).getBytes(StandardCharsets.UTF_8);
+                for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                    // 리다이렉트도 허용한 주소 안일 때만 따라간다.
+                    if (!isAllowedUrl(current.toString())) {
+                        error = "blocked_redirect";
+                        status = 0;
+                        break;
+                    }
+                    conn = (HttpURLConnection) current.openConnection();
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(12000);
+                    conn.setRequestMethod("POST");
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                    conn.setRequestProperty("Accept", "application/json, */*;q=0.8");
+                    conn.setRequestProperty("Accept-Charset", "UTF-8");
+                    OutputStream out = null;
+                    try {
+                        out = conn.getOutputStream();
+                        out.write(payload);
+                        out.flush();
+                    } finally {
+                        if (out != null) {
+                            try {
+                                out.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                    int code = conn.getResponseCode();
+                    String location = (code >= 300 && code < 400) ? conn.getHeaderField("Location") : null;
+                    if (location != null && code != 304 && hop < MAX_REDIRECTS) {
+                        URL next = new URL(current, location);
+                        conn.disconnect();
+                        conn = null;
+                        current = next;
+                        continue;
+                    }
+                    status = code;
+                    InputStream in = null;
+                    try {
+                        in = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                        respBody = readAll(in, charsetOf(conn.getContentType()));
+                    } finally {
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            error = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage());
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        deliverNativeHttp(requestId, status, respBody, error);
     }
 
     private void deliverNativeHttp(final String requestId, final int status, final String body, final String error) {
