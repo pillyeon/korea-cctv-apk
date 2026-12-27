@@ -33,7 +33,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * 전국 CCTV — 독립 실행 앱.
@@ -55,6 +57,9 @@ public class MainActivity extends Activity {
 
     /** 네이티브 HTTP 브리지가 허용하는 주소 접두어 (ITS OpenAPI만). */
     private static final String ITS_ALLOWED_PREFIX = "https://openapi.its.go.kr:9443/";
+
+    /** ITS가 리다이렉트를 보낼 때 따라갈 최대 횟수 (같은 ITS 주소 안에서만). */
+    private static final int MAX_REDIRECTS = 3;
 
     private WebView webView;
 
@@ -360,25 +365,45 @@ public class MainActivity extends Activity {
             if (requestId == null || url == null || !url.startsWith(ITS_ALLOWED_PREFIX)) {
                 error = "blocked";
             } else {
-                URL u = new URL(url);
-                conn = (HttpURLConnection) u.openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(10000);
-                conn.setRequestMethod("GET");
-                conn.setInstanceFollowRedirects(false);
-                conn.setRequestProperty("Accept", "application/json");
-                status = conn.getResponseCode();
-                InputStream in = null;
-                try {
-                    in = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
-                    body = readAll(in);
-                } finally {
-                    if (in != null) {
-                        try {
-                            in.close();
-                        } catch (Throwable ignored) {
+                URL current = new URL(url);
+                for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                    // 리다이렉트도 ITS 주소 안일 때만 따라간다(API 키가 다른 서버로 새지 않게).
+                    if (!current.toString().startsWith(ITS_ALLOWED_PREFIX)) {
+                        error = "blocked_redirect";
+                        status = 0;
+                        break;
+                    }
+                    conn = (HttpURLConnection) current.openConnection();
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestMethod("GET");
+                    conn.setInstanceFollowRedirects(false);
+                    // ITS는 getType=json 이어도 XML·HTML을 돌려줄 때가 있어 XML도 받아들인다.
+                    conn.setRequestProperty("Accept", "application/json, application/xml, text/xml, */*;q=0.8");
+                    conn.setRequestProperty("Accept-Charset", "UTF-8");
+                    int code = conn.getResponseCode();
+                    String location = (code >= 300 && code < 400) ? conn.getHeaderField("Location") : null;
+                    if (location != null && code != 304 && hop < MAX_REDIRECTS) {
+                        URL next = new URL(current, location);
+                        conn.disconnect();
+                        conn = null;
+                        current = next;
+                        continue;
+                    }
+                    status = code;
+                    InputStream in = null;
+                    try {
+                        in = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                        body = readAll(in, charsetOf(conn.getContentType()));
+                    } finally {
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (Throwable ignored) {
+                            }
                         }
                     }
+                    break;
                 }
             }
         } catch (Throwable t) {
@@ -398,10 +423,15 @@ public class MainActivity extends Activity {
         if (requestId == null) return;
         final String js;
         try {
+            // JSONObject.quote 결과는 JS 문자열 리터럴로 그대로 쓸 수 있다.
+            // 구형 WebView에서 줄바꿈으로 해석될 수 있는 U+2028/U+2029만 추가로 막는다.
+            String quotedBody = JSONObject.quote(body == null ? "" : body)
+                    .replace(String.valueOf((char) 0x2028), "\\u2028")
+                    .replace(String.valueOf((char) 0x2029), "\\u2029");
             js = "window.__onNativeHttp && window.__onNativeHttp("
                     + JSONObject.quote(requestId) + ","
                     + status + ","
-                    + JSONObject.quote(body == null ? "" : body) + ","
+                    + quotedBody + ","
                     + JSONObject.quote(error == null ? "" : error) + ")";
         } catch (Throwable t) {
             return;
@@ -419,7 +449,24 @@ public class MainActivity extends Activity {
         });
     }
 
-    private static String readAll(InputStream in) throws IOException {
+    /** Content-Type 헤더의 charset(예: application/xml; charset=utf-8)을 꺼낸다. 없으면 null. */
+    private static String charsetOf(String contentType) {
+        if (contentType == null) return null;
+        String[] parts = contentType.split(";");
+        for (int i = 1; i < parts.length; i++) {
+            String p = parts[i].trim();
+            if (p.toLowerCase(Locale.ROOT).startsWith("charset=")) {
+                String cs = p.substring(8).trim();
+                if (cs.length() > 1 && cs.startsWith("\"") && cs.endsWith("\"")) {
+                    cs = cs.substring(1, cs.length() - 1);
+                }
+                if (cs.length() > 0) return cs;
+            }
+        }
+        return null;
+    }
+
+    private static String readAll(InputStream in, String charset) throws IOException {
         if (in == null) return "";
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
@@ -427,6 +474,16 @@ public class MainActivity extends Activity {
         while ((n = in.read(buf)) != -1) {
             bos.write(buf, 0, n);
         }
-        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        byte[] bytes = bos.toByteArray();
+        // 기본은 UTF-8 (BOM이 남아 있으면 JS 쪽 parseItsText가 벗겨 낸다)
+        Charset cs = StandardCharsets.UTF_8;
+        if (charset != null) {
+            try {
+                cs = Charset.forName(charset);
+            } catch (Throwable ignored) {
+                cs = StandardCharsets.UTF_8;
+            }
+        }
+        return new String(bytes, cs);
     }
 }

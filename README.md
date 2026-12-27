@@ -7,12 +7,13 @@
 
 ## 바로 내려받기
 
-- 최신 APK: <https://github.com/pillyeon/korea-cctv-apk/releases/latest/download/korea-cctv-v1.0.0.apk>
+- 최신 APK: <https://github.com/pillyeon/korea-cctv-apk/releases/latest/download/korea-cctv-v1.0.1.apk>
+- v1.0.1 릴리스 페이지: <https://github.com/pillyeon/korea-cctv-apk/releases/tag/v1.0.1>
 - v1.0.0 릴리스 페이지: <https://github.com/pillyeon/korea-cctv-apk/releases/tag/v1.0.0>
 
 ## 휴대폰에 설치하기
 
-1. 휴대폰(안드로이드 7.0 이상)에서 위 APK 링크를 눌러 `korea-cctv-v1.0.0.apk` 파일을 내려받습니다.
+1. 휴대폰(안드로이드 7.0 이상)에서 위 APK 링크를 눌러 `korea-cctv-v1.0.1.apk` 파일을 내려받습니다.
 2. 내려받은 파일을 열면 "출처를 알 수 없는 앱 설치" 안내가 나옵니다.
    - **설정 → 보안 → 출처를 알 수 없는 앱 설치**(또는 앱별 설치 권한)에서 Chrome(또는 파일 앱)의 설치 허용을 켜 주세요.
 3. **설치**를 누르면 끝입니다. 홈 화면이나 앱 목록에 **전국 CCTV** 아이콘이 생깁니다.
@@ -29,6 +30,7 @@
   - 버튼: **☆ 즐겨찾기** · **↻ 다시 연결** · **지도 위치** · **외부 앱에서 열기**
   - 영상 주소가 만료되어 401/403/404가 오면 그 카메라 주변만 다시 조회해 새 주소로 한 번 자동 재연결합니다.
 - **API 키 설정(⚙️)**: 기본은 공개 기본 키(`test`). 기본 키가 붙잡히거나 인증 오류가 나면 ITS에서 무료로 발급받은 개인 키를 붙여넣어 저장할 수 있습니다(이 기기의 `localStorage`에만 보관).
+- **응답 형식 대응(v1.0.1)**: ITS가 JSON뿐 아니라 XML(`<response><data>…`)·UTF-8 BOM·JSONP·HTML을 돌려주어도 읽어 냅니다. 그래도 해석할 수 없으면 `예상과 다른 응답 (HTTP 200): …`처럼 서버 응답 앞부분을 오류 카드에 보여 주고, 본문에 `인증키`·`4005`·`한도`·`limit` 같은 문구가 있으면 ⚙️ API 키 안내로 바로 연결합니다.
 - **장애 대비**: 지도(Leaflet CDN)를 불러오지 못하면 **목록 전용 화면**으로 바뀌고, 목록·영상 오류는 한국어 안내와 다시 시도 버튼을 보여 줍니다.
 - **뒤로 가기**: 재생 창 → 설정 창 → 검색창 순으로 먼저 닫고, 다 닫혀 있을 때만 앱을 종료합니다.
 
@@ -63,7 +65,7 @@ gradle :app:assembleDebug --offline --no-daemon
 | 항목 | 값 |
 | --- | --- |
 | 애플리케이션 ID | `com.pillyeon.koreacctv` |
-| 버전 | 1.0.0 (versionCode 1) |
+| 버전 | 1.0.1 (versionCode 2) |
 | 최소 Android | 7.0 (API 24) |
 | 대상 Android | 15 (API 35) |
 | 빌드 도구 | AGP 8.7.3 · Gradle 8.9 · JDK 17 · compileSdk 35 |

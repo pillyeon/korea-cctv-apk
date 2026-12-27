@@ -525,7 +525,7 @@ h1, h2, p { margin: 0; }
 
     <div class="list" id="list" aria-live="polite"></div>
 
-    <div class="foot-note">영상 제공: 국가교통정보센터(ITS) · 운전 중 시청 금지 · 수 초~수십 초 지연될 수 있음</div>
+    <div class="foot-note">영상 제공: 국가교통정보센터(ITS) · <span style="white-space:nowrap">운전 중 시청 금지</span> · 수 초~수십 초 지연될 수 있음</div>
   </section>
 </div>
 
@@ -817,12 +817,15 @@ h1, h2, p { margin: 0; }
 
   // ---------------------------------------------------------------------------
   // ITS OpenAPI 응답 해석
-  //   { response: { data: [ {cctvname, cctvurl, coordx, coordy, cctvformat, ...} ], header: {resultCode, resultMsg} } }
+  //   JSON: { response: { data: [ {cctvname, cctvurl, coordx, coordy, cctvformat, ...} ], header: {resultCode, resultMsg} } }
+  //   XML : <response><header><resultCode>0000</resultCode><resultMsg>SUCCESS</resultMsg></header>
+  //           <data><item>...</item></data> 또는 <data><cctvname>...</cctvname>...</data> ... </response>
+  //   ITS가 getType=json 으로 요청해도 XML·HTML·평문을 돌려주는 경우가 있어 모두 읽는다.
   // ---------------------------------------------------------------------------
   function parseItsPayload(json) {
     var root = json;
-    if (root && typeof root === 'object' && root.response) root = root.response;
-    var header = (root && root.header) || (json && json.header) || null;
+    if (root && typeof root === 'object' && !Array.isArray(root) && root.response != null) root = root.response;
+    var header = (root && typeof root === 'object' && root.header) || (json && typeof json === 'object' && json.header) || null;
     var code = '';
     var msg = '';
     if (header && typeof header === 'object') {
@@ -832,16 +835,202 @@ h1, h2, p { margin: 0; }
       if (header.resultMsg != null) msg = String(header.resultMsg);
       else if (header.resultmsg != null) msg = String(header.resultmsg);
       else if (header.message != null) msg = String(header.message);
+    } else if (root && typeof root === 'object' && !Array.isArray(root)) {
+      // header 없이 response 바로 아래에 resultCode/resultMsg가 오는 형태 대비
+      if (root.resultCode != null) code = String(root.resultCode);
+      else if (root.resultcode != null) code = String(root.resultcode);
+      if (root.resultMsg != null) msg = String(root.resultMsg);
+      else if (root.resultmsg != null) msg = String(root.resultmsg);
     }
-    var data = root ? root.data : null;
+    var data = null;
+    if (root && typeof root === 'object' && !Array.isArray(root)) {
+      if (root.data != null) data = root.data;
+      else if (root.items != null) data = root.items;
+      else if (root.item != null) data = root.item;
+      else if (root.list != null) data = root.list;
+    } else if (Array.isArray(root)) {
+      data = root;
+    }
     if (data && !Array.isArray(data) && typeof data === 'object') {
-      // 한 번 더 감싼 형태 { data: { data: [...] } } 대비
+      // 한 번 더 감싼 형태 { data: { data: [...] } } / { data: { item: [...] } } 대비
       if (Array.isArray(data.data)) data = data.data;
+      else if (data.item != null) data = Array.isArray(data.item) ? data.item : [data.item];
+      else if (Array.isArray(data.list)) data = data.list;
+      else if (Array.isArray(data.items)) data = data.items;
       else if (data.cctvname != null || data.cctvurl != null) data = [data];
     }
     if (data == null) data = [];
     if (!Array.isArray(data)) data = [data];
     return { code: code, msg: msg, data: data };
+  }
+
+  function xmlNodeName(el) {
+    if (!el) return '';
+    var n = el.localName || el.nodeName || '';
+    var i = n.indexOf(':');
+    return (i >= 0 ? n.slice(i + 1) : n).toLowerCase();
+  }
+
+  function xmlFindAll(root, names) {
+    var want = {};
+    for (var w = 0; w < names.length; w++) want[names[w]] = true;
+    var out = [];
+    if (!root || !root.getElementsByTagName) return out;
+    var all = root.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) {
+      if (want[xmlNodeName(all[i])]) out.push(all[i]);
+    }
+    return out;
+  }
+
+  function xmlText(el) {
+    return el && el.textContent != null ? String(el.textContent).replace(/\s+/g, ' ').trim() : '';
+  }
+
+  // <item>...</item> 같은 한 항목을 JSON 객체와 같은 모양으로 만든다.
+  function xmlItemToObject(el, out) {
+    out = out || {};
+    if (!el) return out;
+    var kids = el.children || [];
+    if (!kids.length) {
+      var k = xmlNodeName(el);
+      if (k && out[k] == null) out[k] = xmlText(el);
+      return out;
+    }
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      var name = xmlNodeName(c);
+      if (!name) continue;
+      if (c.children && c.children.length) {
+        // 한 겹 더 감싼 구조는 안쪽 값을 이어서 담는다
+        xmlItemToObject(c, out);
+      } else if (out[name] == null) {
+        out[name] = xmlText(c);
+      }
+    }
+    return out;
+  }
+
+  function parseItsXml(text) {
+    if (typeof DOMParser === 'undefined') return null;
+    var src = String(text == null ? '' : text).replace(/^\uFEFF/, '').trim();
+    if (!src || src.charAt(0) !== '<') return null;
+    var doc;
+    try { doc = new DOMParser().parseFromString(src, 'text/xml'); } catch (e) { return null; }
+    if (!doc || !doc.documentElement) return null;
+    if (xmlNodeName(doc.documentElement) === 'parsererror') return null;
+    // 잘못된 XML은 <parsererror> 요소가 생긴다(Chromium/WebKit 공통)
+    var all = doc.getElementsByTagName('*');
+    var hasIts = false;
+    var rootEl = null;
+    var headerEl = null;
+    var dataEls = [];
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var nm = xmlNodeName(el);
+      if (nm === 'parsererror') return null;
+      if (nm === 'response' && !rootEl) rootEl = el;
+      if (nm === 'header' && !headerEl) headerEl = el;
+      if (nm === 'data') dataEls.push(el);
+      if (nm === 'response' || nm === 'header' || nm === 'data' || nm === 'item' || nm === 'row'
+        || nm === 'resultcode' || nm === 'cctvname' || nm === 'cctvurl') hasIts = true;
+    }
+    if (!hasIts) return null; // ITS 응답 모양이 아닌 XML(예: XHTML 오류 페이지)은 해석하지 않는다
+
+    var code = '';
+    var msg = '';
+    var codeEl = headerEl ? xmlFindAll(headerEl, ['resultcode', 'returncode', 'code'])[0] : null;
+    if (!codeEl) codeEl = xmlFindAll(doc.documentElement, ['resultcode', 'returncode'])[0] || null;
+    var msgEl = headerEl ? xmlFindAll(headerEl, ['resultmsg', 'returnmsg', 'message', 'msg'])[0] : null;
+    if (!msgEl) msgEl = xmlFindAll(doc.documentElement, ['resultmsg', 'returnmsg'])[0] || null;
+    if (codeEl) code = xmlText(codeEl);
+    if (msgEl) msg = xmlText(msgEl);
+
+    var items = [];
+    if (dataEls.length) {
+      for (var d = 0; d < dataEls.length; d++) {
+        var dataEl = dataEls[d];
+        var innerItems = xmlFindAll(dataEl, ['item', 'row']);
+        if (innerItems.length) {
+          for (var j = 0; j < innerItems.length; j++) {
+            // 가장 바깥 item만 쓴다(item 안에 item이 또 있는 경우 대비)
+            var p = innerItems[j].parentNode;
+            var nested = false;
+            while (p && p !== dataEl) {
+              if (xmlNodeName(p) === 'item' || xmlNodeName(p) === 'row') { nested = true; break; }
+              p = p.parentNode;
+            }
+            if (nested) continue;
+            var obj = xmlItemToObject(innerItems[j]);
+            if (obj && Object.keys(obj).length) items.push(obj);
+          }
+        } else {
+          // <data><cctvname>..</cctvname><cctvurl>..</cctvurl>...</data> 형태: data 하나가 항목 하나
+          var direct = xmlItemToObject(dataEl);
+          if (direct && Object.keys(direct).length) items.push(direct);
+        }
+      }
+    } else {
+      // <data> 없이 <item>/<row>만 있는 형태
+      var looseItems = xmlFindAll(doc.documentElement, ['item', 'row']);
+      for (var q = 0; q < looseItems.length; q++) {
+        var obj2 = xmlItemToObject(looseItems[q]);
+        if (obj2 && Object.keys(obj2).length) items.push(obj2);
+      }
+    }
+    return { code: code, msg: msg, data: items };
+  }
+
+  // JSON / XML / JSONP 어느 쪽이든 문자열 하나를 {code, msg, data} 로 바꾼다. 못 읽으면 null.
+  function parseItsText(text) {
+    var raw = String(text == null ? '' : text);
+    var t = raw.replace(/^\uFEFF/, '').trim();
+    if (!t) return null;
+    var body = t;
+    // JSONP: callback({...}); / cb123({...}); 형태
+    var jp = /^[A-Za-z_$][\w$.]*\s*\(([\s\S]*?)\)\s*;?$/.exec(t);
+    if (jp) body = jp[1].replace(/^\uFEFF/, '').trim();
+    if (body.charAt(0) === '{' || body.charAt(0) === '[') {
+      try {
+        var obj = JSON.parse(body);
+        var p = parseItsPayload(obj);
+        p.source = 'json';
+        return p;
+      } catch (e) {}
+    }
+    if (t.charAt(0) === '<') {
+      var x = parseItsXml(t);
+      if (x) { x.source = 'xml'; return x; }
+    }
+    return null;
+  }
+
+  // 오류 카드에 보여 줄 서버 응답 발췌(앞 160자, 줄바꿈·태그 정리)
+  function responseSample(text, maxLen) {
+    var s = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    if (s.indexOf('<') !== -1) {
+      s = s.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+      s = s.replace(/<[^>]*>/g, ' ');
+      s = s.replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&amp;/gi, '&');
+    }
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) return '(빈 응답)';
+    var lim = maxLen || 160;
+    return s.length > lim ? s.slice(0, lim) + '…' : s;
+  }
+
+  // 응답 본문에 흔한 인증키·요청한도 문구가 있으면 키 문제로 안내한다.
+  function detectIssuePhrase(text) {
+    var s = String(text == null ? '' : text);
+    if (!s) return null;
+    var low = s.toLowerCase();
+    if (/한도|quota|too many|rate[\s_-]?limit|429|(요청|호출|횟수|트래픽|일일)[^.<>\n]{0,15}초과/.test(low)) {
+      return { kind: 'limit', code: '429' };
+    }
+    if (/인증\s?키|apikey|api\s?key|service\s?key|servicekey|4005|invalid|유효하지\s?않|승인되지\s?않|허용되지\s?않|등록되지\s?않/.test(low)) {
+      return { kind: 'key', code: '4005' };
+    }
+    return null;
   }
 
   function normalizeCam(item, kind) {
@@ -946,26 +1135,42 @@ h1, h2, p { margin: 0; }
   async function fetchOneType(type, bbox, timeoutMs) {
     var url = buildItsUrl(state.apiKey, type, bbox);
     var r = await fetchRaw(url, timeoutMs || FETCH_TIMEOUT_MS);
-    var json = null;
-    try { json = JSON.parse(r.text); } catch (e) {}
-    var parsed = json ? parseItsPayload(json) : null;
+    var parsed = parseItsText(r.text); // JSON·XML·JSONP·BOM 모두 처리
+    var sample = parsed ? '' : responseSample(r.text, 160);
 
     if (r.status < 200 || r.status >= 300) {
       var he = new Error('HTTP ' + r.status);
       he.status = r.status;
       if (parsed) { he.code = parsed.code; he.msg = parsed.msg; }
+      else {
+        var hp = detectIssuePhrase(r.text);
+        if (hp) { he.code = hp.code; he.msg = responseSample(r.text, 80); }
+        else he.sample = sample;
+      }
       throw he;
     }
-    if (!json) {
-      var je = new Error('bad json');
+    if (!parsed) {
+      // 해석은 못 했지만 본문에 인증키·한도 문구가 있으면 그에 맞는 안내를 보여 준다
+      var ip = detectIssuePhrase(r.text);
+      if (ip) {
+        var pe = new Error(ip.kind === 'limit' ? '요청 한도 초과' : 'API 키 오류');
+        pe.status = r.status;
+        pe.code = ip.code;
+        pe.msg = responseSample(r.text, 80);
+        pe.phrase = true;
+        throw pe;
+      }
+      var je = new Error('bad format');
       je.badJson = true;
-      je.sample = (r.text || '').slice(0, 120);
+      je.status = r.status;
+      je.sample = sample;
       throw je;
     }
     if (parsed.code && ['0000', '0', '00', '200'].indexOf(parsed.code) === -1) {
       var ce = new Error(parsed.msg || ('코드 ' + parsed.code));
       ce.code = parsed.code;
       ce.msg = parsed.msg;
+      ce.status = r.status;
       throw ce;
     }
     var out = [];
@@ -986,14 +1191,19 @@ h1, h2, p { margin: 0; }
     }
     var code = err.code != null ? String(err.code) : '';
     var status = err.status;
-    if (status === 401 || status === 403 || code === '4005' || code === '401' || code === '403') {
+    var phrase = detectIssuePhrase(err.msg || '')
+      || ((err.badJson || !code) ? detectIssuePhrase(err.sample || '') : null);
+    if (status === 401 || status === 403 || code === '4005' || code === '401' || code === '403'
+        || (phrase && phrase.kind === 'key')) {
       return { keyIssue: true, title: 'API 키가 거부되었어요', body: '⚙️ 버튼을 눌러 국가교통정보센터에서 무료로 발급받은 개인 API 키를 입력해 주세요.' };
     }
-    if (status === 429 || code === '429') {
+    if (status === 429 || code === '429' || (phrase && phrase.kind === 'limit')) {
       return { keyIssue: true, title: '요청이 너무 많아 잠시 막혔어요', body: '잠시 후 다시 시도하거나, ⚙️ 버튼을 눌러 무료로 발급받은 개인 API 키를 넣어 주세요.' };
     }
     if (err.badJson) {
-      return { title: '응답을 이해하지 못했어요', body: '국가교통정보센터 서버가 예상과 다른 응답을 보냈습니다. 잠시 후 다시 시도해 주세요.' };
+      var body = '국가교통정보센터 서버가 예상과 다른 응답을 보냈습니다. 잠시 후 다시 시도해 주세요.';
+      if (err.sample) body += ' 예상과 다른 응답 (HTTP ' + (status || 200) + '): ' + err.sample;
+      return { title: '응답을 이해하지 못했어요', body: body };
     }
     if (status === 400 || code) {
       return {
@@ -1001,7 +1211,8 @@ h1, h2, p { margin: 0; }
         body: '지금 보고 있는 지역에서 다시 시도해 보세요. 계속되면 ⚙️에서 개인 API 키를 넣어 주세요.'
       };
     }
-    return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' };
+    var tail = err.sample ? ' (HTTP ' + (status || '?') + ' 응답: ' + err.sample + ')' : '';
+    return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' + tail };
   }
 
   // ---------------------------------------------------------------------------
@@ -2074,7 +2285,11 @@ h1, h2, p { margin: 0; }
     if (!mapOk) showMapFallback();
     loadCameras();
     // 확인·시험용
-    window.__cctv = { state: state, loadCameras: loadCameras, openPlayer: openPlayer, goTo: goTo };
+    window.__cctv = {
+      state: state, loadCameras: loadCameras, openPlayer: openPlayer, goTo: goTo,
+      parseItsText: parseItsText, parseItsXml: parseItsXml, responseSample: responseSample,
+      detectIssuePhrase: detectIssuePhrase, classifyError: classifyError
+    };
   }
 
   if (document.readyState === 'complete') {
