@@ -221,6 +221,18 @@ h1, h2, p { margin: 0; }
 .pill:active { background: #E2E8F0; }
 .pill.on { background: var(--blue-soft); color: var(--blue-dark); border-color: #B9DBFF; }
 .pill[data-region="fav"].on { background: #FFF7E6; color: #B45309; border-color: #FDE3AE; }
+/* 시내 도로(UTIC) — 앱 밖 브라우저에서 열리는 외부 지도 링크 */
+.pill-utic {
+  background: #EEF2FF; color: #4338CA; border-color: #C7D2FE;
+  text-decoration: none; -webkit-user-select: none; user-select: none;
+}
+.pill-utic:active { background: #E0E7FF; }
+.pill-utic .ext { font-size: 11.5px; font-weight: 800; margin-left: 1px; }
+.utic-note {
+  flex: 0 0 auto; padding: 5px 12px 3px; text-align: center; text-wrap: balance;
+  font-size: 10.5px; line-height: 1.4; color: var(--ink-3);
+}
+.utic-note b { color: #4338CA; font-weight: 700; }
 
 .list-head { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px 6px; }
 #listTitle { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .01em; }
@@ -507,6 +519,7 @@ h1, h2, p { margin: 0; }
     </div>
 
     <div class="pills" id="regionPills">
+      <a class="pill pill-utic" id="uticLink" href="https://www.utic.go.kr/map/map.do?menu=cctv" rel="noopener noreferrer" aria-label="시내 도로 UTIC 지도 열기 (외부 브라우저)">🏙 시내도로(UTIC) <span class="ext" aria-hidden="true">↗</span></a>
       <button class="pill" type="button" data-region="nearby">📍 내 주변</button>
       <button class="pill" type="button" data-region="ilsan">일산</button>
       <button class="pill" type="button" data-region="ganghwa">강화</button>
@@ -525,6 +538,7 @@ h1, h2, p { margin: 0; }
 
     <div class="list" id="list" aria-live="polite"></div>
 
+    <div class="utic-note">시내 교차로·작은 도로는 <b>'시내도로(UTIC)'</b>에서 볼 수 있어요.</div>
     <div class="foot-note">영상 제공: 국가교통정보센터(ITS) · <span style="white-space:nowrap">운전 중 시청 금지</span> · 수 초~수십 초 지연될 수 있음</div>
   </section>
 </div>
@@ -1587,7 +1601,7 @@ h1, h2, p { margin: 0; }
   }
 
   function renderPills() {
-    var btns = els.regionPills.querySelectorAll('.pill');
+    var btns = els.regionPills.querySelectorAll('.pill[data-region]');
     for (var i = 0; i < btns.length; i++) {
       var r = btns[i].getAttribute('data-region');
       var on = false;

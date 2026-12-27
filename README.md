@@ -7,13 +7,14 @@
 
 ## 바로 내려받기
 
-- 최신 APK: <https://github.com/pillyeon/korea-cctv-apk/releases/latest/download/korea-cctv-v1.0.1.apk>
+- 최신 APK: <https://github.com/pillyeon/korea-cctv-apk/releases/latest/download/korea-cctv-v1.0.2.apk>
+- v1.0.2 릴리스 페이지: <https://github.com/pillyeon/korea-cctv-apk/releases/tag/v1.0.2>
 - v1.0.1 릴리스 페이지: <https://github.com/pillyeon/korea-cctv-apk/releases/tag/v1.0.1>
 - v1.0.0 릴리스 페이지: <https://github.com/pillyeon/korea-cctv-apk/releases/tag/v1.0.0>
 
 ## 휴대폰에 설치하기
 
-1. 휴대폰(안드로이드 7.0 이상)에서 위 APK 링크를 눌러 `korea-cctv-v1.0.1.apk` 파일을 내려받습니다.
+1. 휴대폰(안드로이드 7.0 이상)에서 위 APK 링크를 눌러 `korea-cctv-v1.0.2.apk` 파일을 내려받습니다.
 2. 내려받은 파일을 열면 "출처를 알 수 없는 앱 설치" 안내가 나옵니다.
    - **설정 → 보안 → 출처를 알 수 없는 앱 설치**(또는 앱별 설치 권한)에서 Chrome(또는 파일 앱)의 설치 허용을 켜 주세요.
 3. **설치**를 누르면 끝입니다. 홈 화면이나 앱 목록에 **전국 CCTV** 아이콘이 생깁니다.
@@ -24,7 +25,8 @@
 - **지도에서 고르기**: Leaflet + OpenStreetMap 지도 위에 카메라 위치를 점으로 표시합니다.
   - <span>🟢</span> 고속도로(에메랄드) · <span>🟠</span> 국도(주황)
   - 지도를 옮기거나 확대·축소하면 현재 화면 기준으로 목록을 자동으로 다시 불러옵니다(0.4초 디바운스, 요청 범위는 최대 1.5°).
-- **지역 버튼**: 📍 내 주변 · 일산 · 강화 · 서울 · 안산 · 속초 · 부산 · 제주 · ★ 즐겨찾기
+- **지역 버튼**: 🏙 시내도로(UTIC) ↗ · 📍 내 주변 · 일산 · 강화 · 서울 · 안산 · 속초 · 부산 · 제주 · ★ 즐겨찾기
+- **시내 도로(UTIC) 지도(v1.0.2)**: 고속도로·국도에는 없는 도심 교차로·작은 도로 영상은 지역 버튼 줄 맨 앞의 **🏙 시내도로(UTIC) ↗** 를 누르면 외부 브라우저로 도시교통정보센터(UTIC) CCTV 지도(<https://www.utic.go.kr/map/map.do?menu=cctv>)가 열립니다. (앱 목록과는 별도로 UTIC 지도 안에서 확인)
 - **필터·검색**: 전체 / 고속도로 / 국도, 🔍 검색(불러온 카메라를 이름으로 찾기), ↻ 새로고침
 - **실시간 재생**: 카메라를 누르면 hls.js(없으면 브라우저 기본 HLS 재생)로 영상이 바로 재생됩니다.
   - 버튼: **☆ 즐겨찾기** · **↻ 다시 연결** · **지도 위치** · **외부 앱에서 열기**
@@ -65,7 +67,7 @@ gradle :app:assembleDebug --offline --no-daemon
 | 항목 | 값 |
 | --- | --- |
 | 애플리케이션 ID | `com.pillyeon.koreacctv` |
-| 버전 | 1.0.1 (versionCode 2) |
+| 버전 | 1.0.2 (versionCode 3) |
 | 최소 Android | 7.0 (API 24) |
 | 대상 Android | 15 (API 35) |
 | 빌드 도구 | AGP 8.7.3 · Gradle 8.9 · JDK 17 · compileSdk 35 |
