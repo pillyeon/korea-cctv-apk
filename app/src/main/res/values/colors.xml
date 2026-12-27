@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFF</color>
+    <color name="page_bg">#F4F7FB</color>
+    <color name="ink">#0F172A</color>
+    <!-- 런처 아이콘: 하늘색 → 짙은 파랑 그라데이션 배경 -->
+    <color name="icon_bg">#0E84FF</color>
+    <color name="icon_bg_dark">#0262C4</color>
+</resources>

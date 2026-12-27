@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F4F7FB">
+<title>전국 CCTV</title>
+<link rel="icon" href="data:,">
+
+<!-- 지도(Leaflet) — 화면을 막지 않도록 비동기로 불러온다. 실패하면 목록 전용 화면으로 대체 -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="window.__leafletFailed=true"></script>
+<!-- HLS 재생(hls.js) — 없거나 실패하면 브라우저 기본 HLS 재생으로 대체 -->
+<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" onerror="window.__hlsFailed=true"></script>
+
+<style>
+:root {
+  --blue: #0E84FF;
+  --blue-dark: #0262C4;
+  --blue-soft: #E8F3FF;
+  --emerald: #10B981;
+  --emerald-soft: #E7F8F2;
+  --amber: #F59E0B;
+  --amber-soft: #FFF4E0;
+  --bg: #F4F7FB;
+  --card: #FFFFFF;
+  --ink: #0F172A;
+  --ink-2: #475569;
+  --ink-3: #8A97A8;
+  --line: #E5EAF1;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 22px rgba(15, 23, 42, .08);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px; line-height: 1.4; overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+button { font-family: inherit; color: inherit; border: none; background: none; padding: 0; margin: 0; cursor: pointer; }
+a { color: inherit; }
+input { font-family: inherit; }
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; }
+
+.app {
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh;
+  width: 100%; margin: 0 auto; background: var(--bg);
+  position: relative; overflow: hidden;
+}
+@media (min-width: 700px) {
+  body { background: #E7EDF4; }
+  .app { max-width: 430px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(15, 23, 42, .14); }
+}
+
+/* ---------- 상단 바 ---------- */
+.topbar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  height: 54px; padding: 0 8px 0 14px; background: var(--card);
+  border-bottom: 1px solid var(--line); z-index: 600;
+}
+.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+.brand-icon {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, #2B9BFF 0%, #0E84FF 45%, #0262C4 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(14, 132, 255, .32);
+}
+.brand-icon svg { width: 23px; height: 23px; display: block; }
+.brand h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.count-pill {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 10px; border-radius: 999px;
+  background: var(--blue-soft); color: var(--blue-dark);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.count-pill .dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, .18); animation: pulse 1.8s infinite;
+}
+.count-pill.error { background: #FFF1F0; color: #B42318; }
+.count-pill.error .dot { background: #EF4444; box-shadow: none; animation: none; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.icon-btn {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-2); background: transparent; transition: background .15s;
+}
+.icon-btn:active { background: var(--blue-soft); }
+.icon-btn.on { background: var(--blue-soft); color: var(--blue); }
+.icon-btn svg { width: 21px; height: 21px; display: block; }
+.icon-btn.small { width: 36px; height: 36px; background: #EEF2F7; border-radius: 12px; color: var(--ink-2); }
+.icon-btn.small svg { width: 18px; height: 18px; }
+.icon-btn.spinning svg { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 지도 ---------- */
+.map-area { position: relative; flex: 0 0 55%; min-height: 0; background: #E7EDF4; overflow: hidden; }
+#map { position: absolute; inset: 0; background: #E7EDF4; z-index: 1; }
+.map-legend {
+  position: absolute; left: 12px; top: 12px; z-index: 450;
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255, 255, 255, .95); border-radius: 999px;
+  padding: 6px 12px; font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+  box-shadow: var(--shadow); pointer-events: none;
+}
+.map-legend span { display: inline-flex; align-items: center; }
+.map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.map-legend i.ex { background: var(--emerald); }
+.map-legend i.its { background: var(--amber); }
+.map-fab {
+  position: absolute; right: 12px; bottom: 26px; z-index: 450;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: #fff; color: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow);
+}
+.map-fab:active { background: var(--blue-soft); }
+.map-fab svg { width: 22px; height: 22px; display: block; }
+.map-fab.spinning svg { animation: spin 1s linear infinite; }
+.map-toast {
+  position: absolute; left: 12px; right: 12px; bottom: 76px; z-index: 460;
+  background: rgba(15, 23, 42, .88); color: #fff; font-size: 12px; line-height: 1.45;
+  padding: 10px 12px; border-radius: 12px; text-align: center;
+}
+.map-fallback {
+  position: absolute; inset: 0; z-index: 440;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 5px; padding: 20px 28px;
+  background: linear-gradient(180deg, #EFF5FC 0%, #E3ECF7 100%);
+}
+.map-fallback .mf-icon {
+  width: 52px; height: 52px; border-radius: 16px; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow); margin-bottom: 6px; color: var(--blue);
+}
+.map-fallback .mf-icon svg { width: 26px; height: 26px; }
+.map-fallback strong { font-size: 15px; font-weight: 800; color: var(--ink); }
+.map-fallback p { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); max-width: 290px; }
+
+/* Leaflet 커스터마이즈 */
+.leaflet-container { background: #E7EDF4; font-family: inherit; font-size: 12px; }
+.leaflet-bar { border: none !important; box-shadow: 0 4px 14px rgba(15, 23, 42, .16) !important; border-radius: 12px !important; overflow: hidden; }
+.leaflet-bar a, .leaflet-bar a:hover {
+  width: 38px !important; height: 38px !important; line-height: 37px !important;
+  font-size: 20px !important; font-weight: 600;
+  color: #334155 !important; background: #fff !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.leaflet-bar a:last-child { border-bottom: none !important; }
+.leaflet-bar a.leaflet-disabled { color: #CBD5E1 !important; background: #F8FAFC !important; }
+.leaflet-touch .leaflet-bar a { width: 38px !important; height: 38px !important; line-height: 37px !important; }
+.leaflet-control-zoom { margin: 12px 12px 0 0 !important; }
+.leaflet-bottom.leaflet-left { bottom: 20px !important; }
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, .86) !important; font-size: 10px !important;
+  padding: 2px 6px !important; color: #64748B !important; border-top-right-radius: 8px;
+}
+.leaflet-control-attribution a { color: #475569 !important; }
+.user-dot {
+  width: 16px; height: 16px; border-radius: 50%; background: var(--blue);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgba(14, 132, 255, .25), 0 1px 4px rgba(0, 0, 0, .3);
+}
+
+/* ---------- 하단 시트 ---------- */
+.sheet {
+  flex: 1 1 auto; min-height: 0; position: relative; z-index: 480;
+  display: flex; flex-direction: column;
+  background: var(--card); border-radius: 20px 20px 0 0;
+  margin-top: -18px; box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+}
+.filter-row { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px 14px; }
+.segmented { flex: 1 1 auto; display: flex; gap: 2px; padding: 3px; background: #EEF2F7; border-radius: 12px; }
+.segmented button {
+  flex: 1 1 0; height: 34px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 13px; font-weight: 700; color: var(--ink-2);
+  transition: background .15s, color .15s;
+}
+.segmented button .kdot { width: 7px; height: 7px; border-radius: 50%; }
+.segmented button[data-type="ex"] .kdot { background: var(--emerald); }
+.segmented button[data-type="its"] .kdot { background: var(--amber); }
+.segmented button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
+.segmented button.on[data-type="ex"] { color: #047857; }
+.segmented button.on[data-type="its"] { color: #B45309; }
+
+.search-row { flex: 0 0 auto; padding: 2px 14px 8px; }
+.search-box {
+  display: flex; align-items: center; gap: 8px; height: 40px;
+  padding: 0 8px 0 12px; background: #F1F5F9;
+  border-radius: 12px; border: 1.5px solid transparent; transition: border-color .15s, background .15s;
+}
+.search-box:focus-within { background: #fff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(14, 132, 255, .12); }
+.search-box > svg { width: 17px; height: 17px; color: var(--ink-3); flex: 0 0 auto; }
+.search-box input {
+  flex: 1 1 auto; min-width: 0; height: 100%; border: none; outline: none;
+  background: transparent; font-size: 14px; color: var(--ink);
+}
+.search-box input::placeholder { color: var(--ink-3); }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-2); background: #E2E8F0;
+}
+.search-clear svg { width: 12px; height: 12px; }
+
+.pills {
+  flex: 0 0 auto; display: flex; gap: 6px; padding: 2px 14px 8px;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.pills::-webkit-scrollbar { display: none; }
+.pill {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  height: 32px; padding: 0 12px; border-radius: 999px;
+  background: #F1F5F9; color: var(--ink-2); border: 1px solid transparent;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.pill:active { background: #E2E8F0; }
+.pill.on { background: var(--blue-soft); color: var(--blue-dark); border-color: #B9DBFF; }
+.pill[data-region="fav"].on { background: #FFF7E6; color: #B45309; border-color: #FDE3AE; }
+
+.list-head { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px 6px; }
+#listTitle { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .01em; }
+.list-count { font-size: 12px; font-weight: 700; color: var(--blue); }
+
+.list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 4px; -webkit-overflow-scrolling: touch; }
+.cam-item {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 11px 8px 11px 10px; border-radius: 12px; text-align: left;
+  box-shadow: inset 0 -1px 0 #F1F5F9;
+}
+.cam-item:active { background: #F1F5F9; }
+.cam-item.selected { background: var(--blue-soft); }
+.cam-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; }
+.cam-dot.ex { background: var(--emerald); box-shadow: 0 0 0 3px rgba(16, 185, 129, .16); }
+.cam-dot.its { background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, .16); }
+.cam-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cam-name { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cam-sub { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; }
+.cam-sub .sep { opacity: .55; }
+.cam-kind.ex { color: #047857; }
+.cam-kind.its { color: #B45309; }
+.cam-star { flex: 0 0 auto; font-size: 14px; color: var(--amber); line-height: 1; }
+.list-more { padding: 12px 10px 16px; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+
+.cam-skel { display: flex; align-items: center; gap: 10px; padding: 13px 10px; }
+.sk-dot, .sk-l1, .sk-l2 {
+  background: linear-gradient(90deg, #EDF1F6 25%, #F6F8FB 37%, #EDF1F6 63%);
+  background-size: 400% 100%; animation: shimmer 1.3s ease infinite; border-radius: 6px;
+}
+.sk-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+.sk-lines { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
+.sk-l1 { height: 12px; width: 72%; }
+.sk-l2 { height: 9px; width: 42%; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+.state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 16px 10px; }
+.state .st-icon {
+  width: 38px; height: 38px; border-radius: 12px; background: #F1F5F9;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; margin-bottom: 2px;
+}
+.state strong { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.state p { font-size: 12px; line-height: 1.5; color: var(--ink-2); max-width: 300px; }
+.state .st-actions { display: flex; gap: 8px; margin-top: 6px; }
+.state .st-actions .btn { height: 36px; padding: 0 14px; font-size: 12.5px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 38px; padding: 0 16px; border-radius: 12px;
+  background: var(--blue); color: #fff; font-size: 13px; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(14, 132, 255, .28);
+}
+.btn:active { background: var(--blue-dark); }
+.btn.ghost { background: #F1F5F9; color: var(--ink-2); box-shadow: none; }
+.btn.small { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+
+.warn-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 4px 4px 8px; padding: 10px 12px;
+  background: #FFF7E6; border: 1px solid #FDE3AE; color: #92400E;
+  border-radius: 12px; font-size: 12px; font-weight: 700;
+}
+.warn-banner button {
+  flex: 0 0 auto; height: 30px; padding: 0 10px; border-radius: 9px;
+  background: #fff; border: 1px solid #FDE3AE; font-size: 12px; font-weight: 700; color: #92400E;
+}
+
+.foot-note {
+  flex: 0 0 auto; padding: 7px 10px 9px; text-align: center; text-wrap: balance;
+  font-size: 10.5px; line-height: 1.4; color: var(--ink-3);
+  border-top: 1px solid #F1F5F9; background: #fff;
+}
+
+/* ---------- 재생 시트 ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(15, 23, 42, .48);
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.player-sheet {
+  width: 100%; max-width: 430px; margin: 0 auto;
+  max-height: 94vh; overflow-y: auto;
+  background: #fff; border-radius: 22px 22px 0 0;
+  padding: 6px 14px calc(12px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(15, 23, 42, .25);
+  animation: slideUp .22s ease-out;
+}
+@keyframes slideUp { from { transform: translateY(46px); opacity: .4; } to { transform: translateY(0); opacity: 1; } }
+.sheet-grip { width: 40px; height: 4px; border-radius: 999px; background: #CBD5E1; margin: 4px auto 8px; }
+.player-head { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 10px; }
+.player-headmain { flex: 1 1 auto; min-width: 0; }
+.player-badges { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px;
+  padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+}
+.badge.ex { background: var(--emerald-soft); color: #047857; }
+.badge.its { background: var(--amber-soft); color: #B45309; }
+.badge.live { background: #FEF2F2; color: #DC2626; }
+.badge.live .ldot { width: 6px; height: 6px; border-radius: 50%; background: #EF4444; animation: pulse 1.2s infinite; }
+.player-title { font-size: 16px; font-weight: 800; line-height: 1.32; letter-spacing: -0.01em; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.player-head .icon-btn { background: #F1F5F9; }
+
+.video-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0B1220; border-radius: 16px; overflow: hidden; }
+.video-wrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0B1220; }
+.live-chip {
+  position: absolute; top: 10px; left: 10px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(220, 38, 38, .92); color: #fff;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .05em;
+  border-radius: 999px; padding: 4px 8px; pointer-events: none;
+}
+.live-chip i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.2s infinite; }
+.video-overlay {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 16px; text-align: center;
+  background: rgba(11, 18, 32, .82); color: #E2E8F0;
+}
+.spinner {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .22); border-top-color: #38BDF8;
+  animation: spin .8s linear infinite;
+}
+.video-overlay .vo-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+.video-overlay .vo-sub { font-size: 12px; line-height: 1.5; color: #94A3B8; max-width: 290px; }
+.video-overlay .btn { height: 34px; padding: 0 14px; font-size: 12.5px; margin-top: 2px; }
+
+.player-meta { display: flex; justify-content: space-between; gap: 8px; padding: 8px 4px 10px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.player-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pact {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  height: 46px; border-radius: 14px; background: #F1F5F9; color: var(--ink);
+  font-size: 13.5px; font-weight: 700; text-decoration: none;
+}
+.pact:active { background: #E2E8F0; }
+.pact svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.pact.primary { background: var(--blue-soft); color: var(--blue-dark); }
+.pact.fav.on { background: #FFF7E6; color: #B45309; }
+.pact.fav.on svg { fill: currentColor; }
+.player-note { text-align: center; font-size: 11px; line-height: 1.5; color: var(--ink-3); padding: 10px 6px 2px; }
+
+/* ---------- 설정 모달 ---------- */
+.modal-wrap {
+  position: fixed; inset: 0; z-index: 2100;
+  background: rgba(15, 23, 42, .48);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-card {
+  width: 100%; max-width: 400px; max-height: 88vh; overflow-y: auto;
+  background: #fff; border-radius: 22px; padding: 20px 18px 14px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, .3);
+  animation: pop .18s ease-out;
+}
+@keyframes pop { from { transform: scale(.96); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+.modal-card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.modal-card p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.modal-card p b { color: var(--ink); }
+.modal-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-decoration: none; color: var(--blue-dark); background: var(--blue-soft);
+  border-radius: 12px; padding: 11px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 14px;
+}
+.modal-link:active { background: #D6E9FF; }
+.modal-link svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.modal-card label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.modal-card input[type="text"] {
+  width: 100%; height: 44px; border-radius: 12px; border: 1.5px solid var(--line);
+  padding: 0 12px; font-size: 14px; color: var(--ink); outline: none; background: #fff;
+}
+.modal-card input[type="text"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(14, 132, 255, .12); }
+.modal-hint { font-size: 11.5px; line-height: 1.5; color: var(--ink-3); margin-top: 6px; }
+.key-status {
+  margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+  background: var(--emerald-soft); color: #047857; font-size: 12px; font-weight: 700;
+}
+.key-status.personal { background: var(--blue-soft); color: var(--blue-dark); }
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+.modal-actions .btn { flex: 1 1 auto; height: 44px; }
+.modal-actions .btn.ghost { flex: 0 0 auto; padding: 0 18px; }
+.link-btn {
+  display: block; width: 100%; margin-top: 8px; padding: 9px;
+  text-align: center; font-size: 12.5px; font-weight: 700; color: var(--ink-2);
+}
+
+/* ---------- 토스트 ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 3000; width: max-content; max-width: calc(100vw - 44px);
+  background: rgba(15, 23, 42, .93); color: #fff;
+  font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center;
+  padding: 10px 14px; border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .3);
+  transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.toast.hide { opacity: 0; transform: translate(-50%, 8px); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 상단 바 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="1.6" y="7.2" width="12.6" height="9.8" rx="2.6" fill="#ffffff"/>
+          <path d="M15.2 11.1 L21.4 7.6 V17.2 L15.2 13.7 Z" fill="#ffffff"/>
+          <circle cx="4.9" cy="10.4" r="1.35" fill="#0E84FF"/>
+          <circle cx="19.8" cy="5.2" r="2.7" fill="#FF4D4F" stroke="#ffffff" stroke-width="1.2"/>
+        </svg>
+      </span>
+      <h1>전국 CCTV</h1>
+    </div>
+    <span class="count-pill" id="countPill" aria-live="polite">
+      <span class="dot"></span><span id="countText">불러오는 중…</span>
+    </span>
+    <button class="icon-btn" id="searchBtn" type="button" aria-label="검색">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="settingsBtn" type="button" aria-label="API 키 설정">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 지도 -->
+  <section class="map-area" id="mapArea">
+    <div id="map"></div>
+    <div class="map-fallback" id="mapFallback" hidden>
+      <div class="mf-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+        </svg>
+      </div>
+      <strong>지도를 불러오지 못했어요</strong>
+      <p>인터넷이 끊겨 있거나 지도 서버에 연결할 수 없습니다.<br>아래 목록과 검색은 그대로 사용할 수 있어요.</p>
+      <button class="btn small" id="mapFallbackRetry" type="button" style="margin-top:8px">지도 다시 불러오기</button>
+    </div>
+    <div class="map-legend" id="mapLegend">
+      <span><i class="ex"></i>고속도로</span>
+      <span><i class="its"></i>국도</span>
+    </div>
+    <button class="map-fab" id="locateBtn" type="button" aria-label="내 위치로 이동">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+        <line x1="12" y1="1.5" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22.5"/>
+        <line x1="1.5" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22.5" y2="12"/>
+      </svg>
+    </button>
+    <div class="map-toast" id="mapToast" hidden></div>
+  </section>
+
+  <!-- 하단 시트 -->
+  <section class="sheet">
+    <div class="filter-row">
+      <div class="segmented" id="typeSeg" role="tablist" aria-label="도로 종류">
+        <button type="button" data-type="all" class="on">전체</button>
+        <button type="button" data-type="ex"><span class="kdot"></span>고속도로</button>
+        <button type="button" data-type="its"><span class="kdot"></span>국도</button>
+      </div>
+      <button class="icon-btn small" id="reloadBtn" type="button" aria-label="새로고침">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="search-row" id="searchRow" hidden>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>
+        </svg>
+        <input id="searchInput" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="카메라 이름으로 찾기 (예: 일산, 강화)">
+        <button class="search-clear" id="searchClear" type="button" aria-label="검색어 지우기" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="pills" id="regionPills">
+      <button class="pill" type="button" data-region="nearby">📍 내 주변</button>
+      <button class="pill" type="button" data-region="ilsan">일산</button>
+      <button class="pill" type="button" data-region="ganghwa">강화</button>
+      <button class="pill" type="button" data-region="seoul">서울</button>
+      <button class="pill" type="button" data-region="ansan">안산</button>
+      <button class="pill" type="button" data-region="sokcho">속초</button>
+      <button class="pill" type="button" data-region="busan">부산</button>
+      <button class="pill" type="button" data-region="jeju">제주</button>
+      <button class="pill" type="button" data-region="fav">★ 즐겨찾기</button>
+    </div>
+
+    <div class="list-head">
+      <span id="listTitle">가까운 순</span>
+      <span class="list-count" id="listCount"></span>
+    </div>
+
+    <div class="list" id="list" aria-live="polite"></div>
+
+    <div class="foot-note">영상 제공: 국가교통정보센터(ITS) · 운전 중 시청 금지 · 수 초~수십 초 지연될 수 있음</div>
+  </section>
+</div>
+
+<!-- 실시간 재생 시트 -->
+<div class="overlay" id="playerOverlay" hidden>
+  <div class="player-sheet" role="dialog" aria-modal="true" aria-label="CCTV 실시간 영상">
+    <div class="sheet-grip"></div>
+    <div class="player-head">
+      <div class="player-headmain">
+        <div class="player-badges">
+          <span class="badge ex" id="playerKind">고속도로</span>
+          <span class="badge live"><span class="ldot"></span>LIVE</span>
+        </div>
+        <h2 class="player-title" id="playerTitle">카메라</h2>
+      </div>
+      <button class="icon-btn" id="playerClose" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+      </button>
+    </div>
+
+    <div class="video-wrap">
+      <div class="live-chip"><i></i>LIVE</div>
+      <video id="video" playsinline webkit-playsinline autoplay controls preload="auto"></video>
+      <div class="video-overlay" id="videoOverlay">
+        <div class="spinner" id="voSpinner"></div>
+        <div class="vo-title" id="voTitle">영상 연결 중…</div>
+        <div class="vo-sub" id="voSub"></div>
+        <button class="btn" id="voRetry" type="button" hidden>↻ 다시 연결</button>
+      </div>
+    </div>
+
+    <div class="player-meta">
+      <span id="playerFormat">HLS · 실시간 스트림</span>
+      <span id="playerCoord"></span>
+    </div>
+
+    <div class="player-actions">
+      <button class="pact fav" id="favBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span id="favLabel">즐겨찾기</span>
+      </button>
+      <button class="pact primary" id="reconnectBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        다시 연결
+      </button>
+      <button class="pact" id="mapLocBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        지도 위치
+      </button>
+      <a class="pact" id="btnExternal" href="#" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        외부 앱에서 열기
+      </a>
+    </div>
+
+    <div class="player-note">운전 중 시청 금지 · 영상은 수 초~수십 초 지연될 수 있음<br>영상 제공: 국가교통정보센터(ITS)</div>
+  </div>
+</div>
+
+<!-- API 키 설정 -->
+<div class="modal-wrap" id="settingsOverlay" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">⚙️ API 키 설정</h2>
+    <p>전국 CCTV 목록은 국가교통정보센터(ITS) 오픈API에서 불러옵니다. 지금은 공개 기본 키(<b>test</b>)를 쓰고 있어요. 기본 키가 붙잡히거나 인증 오류가 나면 ITS에서 무료로 발급받은 개인 키를 넣어 주세요.</p>
+    <a class="modal-link" id="itsKeyLink" href="https://www.its.go.kr/opendata/opendataList?service=cctv">
+      <span>ITS 오픈API CCTV 키 발급 페이지 열기</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </a>
+    <label for="apiKeyInput">ITS API 키</label>
+    <input id="apiKeyInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="test">
+    <div class="modal-hint">발급받은 키를 붙여넣고 저장하면 이 기기에만 보관됩니다. 비워 두고 저장하면 기본 키(test)로 돌아갑니다.</div>
+    <div class="key-status" id="keyStatus">지금은 기본 키(test)로 불러오고 있어요.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="settingsCancel" type="button">취소</button>
+      <button class="btn" id="settingsSave" type="button">저장하고 다시 불러오기</button>
+    </div>
+    <button class="link-btn" id="settingsReset" type="button">기본 키(test)로 되돌리기</button>
+  </div>
+</div>
+
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // 상수
+  // ---------------------------------------------------------------------------
+  var STORAGE_KEY_API = 'koreaCCTV.apiKey.v1';
+  var STORAGE_KEY_FAV = 'koreaCCTV.favorites.v1';
+  var ITS_ENDPOINT = 'https://openapi.its.go.kr:9443/cctvInfo';
+  var ITS_KEY_PAGE = 'https://www.its.go.kr/opendata/opendataList?service=cctv';
+  var DEFAULT_API_KEY = 'test';
+  var MAX_SPAN_LNG = 1.5;
+  var MAX_SPAN_LAT = 1.5;
+  var DEBOUNCE_MS = 400;
+  var FETCH_TIMEOUT_MS = 12000;
+  var LIST_CAP = 300;
+
+  var COLORS = { ex: '#10B981', its: '#F59E0B', blue: '#0E84FF' };
+  var KIND_LABEL = { ex: '고속도로', its: '국도' };
+
+  var REGIONS = {
+    ilsan:   { name: '일산', lat: 37.6825, lng: 126.7745, zoom: 11 },
+    ganghwa: { name: '강화', lat: 37.7470, lng: 126.4880, zoom: 11 },
+    seoul:   { name: '서울', lat: 37.5665, lng: 126.9780, zoom: 11 },
+    ansan:   { name: '안산', lat: 37.3219, lng: 126.8309, zoom: 11 },
+    sokcho:  { name: '속초', lat: 38.2070, lng: 128.5918, zoom: 11 },
+    busan:   { name: '부산', lat: 35.1796, lng: 129.0756, zoom: 11 },
+    jeju:    { name: '제주', lat: 33.4996, lng: 126.5312, zoom: 11 }
+  };
+
+  var HLS_CONFIG = {
+    enableWorker: false,
+    lowLatencyMode: false,
+    backBufferLength: 30,
+    maxBufferLength: 20,
+    maxMaxBufferLength: 40,
+    manifestLoadingTimeOut: 10000,
+    manifestLoadingMaxRetry: 2,
+    manifestLoadingRetryDelay: 700,
+    levelLoadingTimeOut: 10000,
+    levelLoadingMaxRetry: 3,
+    levelLoadingRetryDelay: 700,
+    fragLoadingTimeOut: 15000,
+    fragLoadingMaxRetry: 4,
+    fragLoadingRetryDelay: 700,
+    liveSyncDurationCount: 3
+  };
+
+  // ---------------------------------------------------------------------------
+  // 작은 도우미들
+  // ---------------------------------------------------------------------------
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    var R = 6371.0088;
+    var rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad;
+    var dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+      + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatDist(km) {
+    if (km < 1) return Math.max(1, Math.round(km * 1000)) + 'm';
+    if (km < 100) return km.toFixed(1) + 'km';
+    return Math.round(km) + 'km';
+  }
+
+  function safeUrl(u) {
+    if (typeof u !== 'string') return '';
+    u = u.trim();
+    if (/^https?:\/\//i.test(u)) return u;
+    if (u.indexOf('//') === 0) return 'http:' + u;
+    return '';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 저장소
+  // ---------------------------------------------------------------------------
+  function readApiKey() {
+    try {
+      var v = localStorage.getItem(STORAGE_KEY_API);
+      if (v && v.trim()) return v.trim();
+    } catch (e) {}
+    return DEFAULT_API_KEY;
+  }
+  function writeApiKey(k) {
+    try {
+      if (k && k !== DEFAULT_API_KEY) localStorage.setItem(STORAGE_KEY_API, k);
+      else localStorage.removeItem(STORAGE_KEY_API);
+    } catch (e) {}
+  }
+  function readFavorites() {
+    var map = new Map();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_FAV);
+      if (!raw) return map;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return map;
+      for (var i = 0; i < arr.length; i++) {
+        var f = arr[i];
+        if (!f || typeof f !== 'object') continue;
+        var lat = parseFloat(f.lat), lng = parseFloat(f.lng);
+        var url = safeUrl(f.url);
+        if (!f.id || !f.name || !url || !isFinite(lat) || !isFinite(lng)) continue;
+        map.set(String(f.id), {
+          id: String(f.id), name: String(f.name), url: url, lat: lat, lng: lng,
+          kind: f.kind === 'ex' ? 'ex' : 'its', format: String(f.format || '')
+        });
+      }
+    } catch (e) {}
+    return map;
+  }
+  function saveFavorites() {
+    try {
+      var out = [];
+      state.favorites.forEach(function (f) { out.push(f); });
+      localStorage.setItem(STORAGE_KEY_FAV, JSON.stringify(out));
+    } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // 상태
+  // ---------------------------------------------------------------------------
+  var state = {
+    apiKey: readApiKey(),
+    typeFilter: 'all',          // all | ex | its
+    region: 'ilsan',            // nearby | ilsan | ... | fav | null
+    search: '',
+    searchOpen: false,
+    view: { lat: REGIONS.ilsan.lat, lng: REGIONS.ilsan.lng, zoom: REGIONS.ilsan.zoom },
+    userPos: null,
+    cameras: new Map(),         // id -> cam (지금 불러온 카메라)
+    favorites: readFavorites(), // id -> cam
+    selectedId: null,
+    current: null,
+    loading: false,
+    lastError: null,
+    typeErrors: { ex: null, its: null },
+    lastOkAt: 0,
+    requestSeq: 0,
+    mapReady: false,
+    map: null,
+    markers: new Map(),
+    markerLayer: null,
+    userMarker: null,
+    userCircle: null,
+    mapFailCount: 0
+  };
+
+  var els = {};
+  var hlsInstance = null;
+  var playToken = 0;
+  var loadTimer = null;
+  var searchTimer = null;
+  var toastTimer = null;
+  var mapToastTimer = null;
+
+  function cacheEls() {
+    els.countPill = $('countPill');
+    els.countText = $('countText');
+    els.searchBtn = $('searchBtn');
+    els.settingsBtn = $('settingsBtn');
+    els.mapArea = $('mapArea');
+    els.mapFallback = $('mapFallback');
+    els.mapFallbackRetry = $('mapFallbackRetry');
+    els.mapLegend = $('mapLegend');
+    els.locateBtn = $('locateBtn');
+    els.mapToast = $('mapToast');
+    els.typeSeg = $('typeSeg');
+    els.reloadBtn = $('reloadBtn');
+    els.searchRow = $('searchRow');
+    els.searchInput = $('searchInput');
+    els.searchClear = $('searchClear');
+    els.regionPills = $('regionPills');
+    els.listTitle = $('listTitle');
+    els.listCount = $('listCount');
+    els.list = $('list');
+    els.playerOverlay = $('playerOverlay');
+    els.playerClose = $('playerClose');
+    els.playerKind = $('playerKind');
+    els.playerTitle = $('playerTitle');
+    els.video = $('video');
+    els.videoOverlay = $('videoOverlay');
+    els.voSpinner = $('voSpinner');
+    els.voTitle = $('voTitle');
+    els.voSub = $('voSub');
+    els.voRetry = $('voRetry');
+    els.playerFormat = $('playerFormat');
+    els.playerCoord = $('playerCoord');
+    els.favBtn = $('favBtn');
+    els.favLabel = $('favLabel');
+    els.reconnectBtn = $('reconnectBtn');
+    els.mapLocBtn = $('mapLocBtn');
+    els.btnExternal = $('btnExternal');
+    els.settingsOverlay = $('settingsOverlay');
+    els.settingsCancel = $('settingsCancel');
+    els.settingsSave = $('settingsSave');
+    els.settingsReset = $('settingsReset');
+    els.apiKeyInput = $('apiKeyInput');
+    els.keyStatus = $('keyStatus');
+    els.toast = $('toast');
+  }
+
+  // ---------------------------------------------------------------------------
+  // ITS OpenAPI 응답 해석
+  //   { response: { data: [ {cctvname, cctvurl, coordx, coordy, cctvformat, ...} ], header: {resultCode, resultMsg} } }
+  // ---------------------------------------------------------------------------
+  function parseItsPayload(json) {
+    var root = json;
+    if (root && typeof root === 'object' && root.response) root = root.response;
+    var header = (root && root.header) || (json && json.header) || null;
+    var code = '';
+    var msg = '';
+    if (header && typeof header === 'object') {
+      if (header.resultCode != null) code = String(header.resultCode);
+      else if (header.resultcode != null) code = String(header.resultcode);
+      else if (header.code != null) code = String(header.code);
+      if (header.resultMsg != null) msg = String(header.resultMsg);
+      else if (header.resultmsg != null) msg = String(header.resultmsg);
+      else if (header.message != null) msg = String(header.message);
+    }
+    var data = root ? root.data : null;
+    if (data && !Array.isArray(data) && typeof data === 'object') {
+      // 한 번 더 감싼 형태 { data: { data: [...] } } 대비
+      if (Array.isArray(data.data)) data = data.data;
+      else if (data.cctvname != null || data.cctvurl != null) data = [data];
+    }
+    if (data == null) data = [];
+    if (!Array.isArray(data)) data = [data];
+    return { code: code, msg: msg, data: data };
+  }
+
+  function normalizeCam(item, kind) {
+    if (!item || typeof item !== 'object') return null;
+    var name = String(item.cctvname != null ? item.cctvname : (item.name != null ? item.name : ''));
+    name = name.replace(/\s+/g, ' ').trim();
+    var url = safeUrl(item.cctvurl != null ? item.cctvurl : (item.url != null ? item.url : ''));
+    var lng = parseFloat(item.coordx != null ? item.coordx : item.x);
+    var lat = parseFloat(item.coordy != null ? item.coordy : item.y);
+    if (!name || !url || !isFinite(lng) || !isFinite(lat)) return null;
+    if (lat < 32 || lat > 40 || lng < 123 || lng > 133) return null; // 한국 밖 좌표는 버림
+    var format = String(item.cctvformat != null ? item.cctvformat : '').trim();
+    // 서명 URL이 갱신돼도 같은 카메라를 유지하도록 이름+좌표를 ID로 쓴다
+    var id = name + '|' + lat.toFixed(5) + '|' + lng.toFixed(5);
+    return { id: id, name: name, url: url, lat: lat, lng: lng, kind: kind, format: format };
+  }
+
+  function buildItsUrl(key, type, b) {
+    return ITS_ENDPOINT
+      + '?apiKey=' + encodeURIComponent(key)
+      + '&type=' + type
+      + '&cctvType=1'
+      + '&minX=' + b.minLng.toFixed(6)
+      + '&maxX=' + b.maxLng.toFixed(6)
+      + '&minY=' + b.minLat.toFixed(6)
+      + '&maxY=' + b.maxLat.toFixed(6)
+      + '&getType=json';
+  }
+
+  // ---------------------------------------------------------------------------
+  // HTTP 불러오기
+  //   1) 안드로이드 네이티브 브리지(AndroidCctv.httpGetAsync)가 있으면 먼저 사용 (CORS 없음, ITS 주소만 허용)
+  //   2) 없거나 실패하면 WebView fetch 사용
+  // ---------------------------------------------------------------------------
+  var nativeReqSeq = 0;
+  var nativePending = {};
+
+  window.__onNativeHttp = function (requestId, status, body, error) {
+    var p = nativePending[requestId];
+    if (!p) return;
+    delete nativePending[requestId];
+    clearTimeout(p.timer);
+    p.resolve({
+      status: typeof status === 'number' ? status : 0,
+      body: body == null ? '' : String(body),
+      error: error == null ? '' : String(error)
+    });
+  };
+
+  function nativeHttpGet(url, ms) {
+    return new Promise(function (resolve) {
+      var id = 'n' + (++nativeReqSeq);
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        delete nativePending[id];
+        resolve({ status: 0, body: '', error: 'timeout', timeout: true });
+      }, ms);
+      nativePending[id] = {
+        timer: timer,
+        resolve: function (r) { if (done) return; done = true; resolve(r); }
+      };
+      try {
+        window.AndroidCctv.httpGetAsync(id, url);
+      } catch (e) {
+        clearTimeout(timer);
+        delete nativePending[id];
+        if (!done) { done = true; resolve({ status: 0, body: '', error: 'bridge' }); }
+      }
+    });
+  }
+
+  function fetchTextWithTimeout(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+      fetch(url, { method: 'GET', cache: 'no-store', signal: ctrl.signal })
+        .then(function (res) { return res.text().then(function (t) { return { status: res.status, text: t }; }); })
+        .then(function (r) { clearTimeout(timer); resolve(r); })
+        .catch(function (err) { clearTimeout(timer); reject(err); });
+    });
+  }
+
+  async function fetchRaw(url, ms) {
+    if (window.AndroidCctv && typeof window.AndroidCctv.httpGetAsync === 'function') {
+      var r = await nativeHttpGet(url, ms);
+      if (r.status > 0) return { status: r.status, text: r.body };
+      if (r.timeout) { var te = new Error('timeout'); te.timeout = true; throw te; }
+      // 브리지 실패(blocked/오류)라면 JS fetch로 다시 시도한다
+    }
+    try {
+      return await fetchTextWithTimeout(url, ms);
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        var t2 = new Error('timeout'); t2.timeout = true; throw t2;
+      }
+      var ne = new Error('network'); ne.network = true; throw ne;
+    }
+  }
+
+  async function fetchOneType(type, bbox, timeoutMs) {
+    var url = buildItsUrl(state.apiKey, type, bbox);
+    var r = await fetchRaw(url, timeoutMs || FETCH_TIMEOUT_MS);
+    var json = null;
+    try { json = JSON.parse(r.text); } catch (e) {}
+    var parsed = json ? parseItsPayload(json) : null;
+
+    if (r.status < 200 || r.status >= 300) {
+      var he = new Error('HTTP ' + r.status);
+      he.status = r.status;
+      if (parsed) { he.code = parsed.code; he.msg = parsed.msg; }
+      throw he;
+    }
+    if (!json) {
+      var je = new Error('bad json');
+      je.badJson = true;
+      je.sample = (r.text || '').slice(0, 120);
+      throw je;
+    }
+    if (parsed.code && ['0000', '0', '00', '200'].indexOf(parsed.code) === -1) {
+      var ce = new Error(parsed.msg || ('코드 ' + parsed.code));
+      ce.code = parsed.code;
+      ce.msg = parsed.msg;
+      throw ce;
+    }
+    var out = [];
+    for (var i = 0; i < parsed.data.length; i++) {
+      var c = normalizeCam(parsed.data[i], type);
+      if (c) out.push(c);
+    }
+    return out;
+  }
+
+  function classifyError(err) {
+    if (!err) return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' };
+    if (err.timeout) {
+      return { timeout: true, title: '서버 응답이 없어요', body: '국가교통정보센터 서버에 연결하지 못했습니다. 인터넷 상태를 확인한 뒤 다시 시도해 주세요.' };
+    }
+    if (err.network) {
+      return { network: true, title: '인터넷에 연결할 수 없어요', body: 'Wi-Fi나 모바일 데이터 연결을 확인한 뒤 다시 시도해 주세요.' };
+    }
+    var code = err.code != null ? String(err.code) : '';
+    var status = err.status;
+    if (status === 401 || status === 403 || code === '4005' || code === '401' || code === '403') {
+      return { keyIssue: true, title: 'API 키가 거부되었어요', body: '⚙️ 버튼을 눌러 국가교통정보센터에서 무료로 발급받은 개인 API 키를 입력해 주세요.' };
+    }
+    if (status === 429 || code === '429') {
+      return { keyIssue: true, title: '요청이 너무 많아 잠시 막혔어요', body: '잠시 후 다시 시도하거나, ⚙️ 버튼을 눌러 무료로 발급받은 개인 API 키를 넣어 주세요.' };
+    }
+    if (err.badJson) {
+      return { title: '응답을 이해하지 못했어요', body: '국가교통정보센터 서버가 예상과 다른 응답을 보냈습니다. 잠시 후 다시 시도해 주세요.' };
+    }
+    if (status === 400 || code) {
+      return {
+        title: '요청을 처리하지 못했어요' + (code ? ' (' + code + ')' : ''),
+        body: '지금 보고 있는 지역에서 다시 시도해 보세요. 계속되면 ⚙️에서 개인 API 키를 넣어 주세요.'
+      };
+    }
+    return { title: '목록을 불러오지 못했어요', body: '잠시 후 다시 시도해 주세요.' };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 현재 화면 범위(경계 상자) — 남한 영역으로 제한, 최대 1.5° × 1.5°
+  // ---------------------------------------------------------------------------
+  function currentBbox() {
+    var lat = state.view.lat, lng = state.view.lng;
+    if (lat < 32.6 || lat > 39.6 || lng < 123.8 || lng > 132.4) return null; // 남한 밖
+    var w = els.mapArea.clientWidth || 390;
+    var h = els.mapArea.clientHeight || 460;
+    var worldPx = 256 * Math.pow(2, state.view.zoom);
+    var degPerPx = 360 / worldPx;
+    var halfLng = (w / 2) * degPerPx;
+    var halfLat = (h / 2) * degPerPx * Math.cos(lat * Math.PI / 180);
+    var spanLng = clamp(halfLng * 2, 0.02, MAX_SPAN_LNG);
+    var spanLat = clamp(halfLat * 2, 0.02, MAX_SPAN_LAT);
+    // ITS 요청 허용 범위(경도 124~132, 위도 33~39.5) 안으로 맞춘다
+    var minLng = clamp(lng - spanLng / 2, 124.0, 132.0);
+    var maxLng = clamp(lng + spanLng / 2, 124.0, 132.0);
+    var minLat = clamp(lat - spanLat / 2, 33.0, 39.5);
+    var maxLat = clamp(lat + spanLat / 2, 33.0, 39.5);
+    if (maxLng - minLng < 0.005 || maxLat - minLat < 0.005) return null;
+    return { minLng: minLng, maxLng: maxLng, minLat: minLat, maxLat: maxLat };
+  }
+
+  function originPoint() {
+    if (state.region === 'nearby' && state.userPos) return state.userPos;
+    return { lat: state.view.lat, lng: state.view.lng };
+  }
+
+  function getCam(id) {
+    return state.cameras.get(id) || state.favorites.get(id) || null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 불러오기
+  // ---------------------------------------------------------------------------
+  function mergeType(type, list, bbox) {
+    // 지금 화면 주변(30% 여유) 밖으로 나간 같은 종류 카메라는 정리한다
+    var padLng = (bbox.maxLng - bbox.minLng) * 0.3;
+    var padLat = (bbox.maxLat - bbox.minLat) * 0.3;
+    var minLng = Math.max(124, bbox.minLng - padLng), maxLng = Math.min(132.5, bbox.maxLng + padLng);
+    var minLat = Math.max(32.5, bbox.minLat - padLat), maxLat = Math.min(40, bbox.maxLat + padLat);
+    state.cameras.forEach(function (c, id) {
+      if (c.kind !== type) return;
+      if (c.lng < minLng || c.lng > maxLng || c.lat < minLat || c.lat > maxLat) {
+        state.cameras.delete(id);
+        if (state.selectedId === id) state.selectedId = null;
+      }
+    });
+    var favDirty = false;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var existing = state.cameras.get(c.id);
+      if (existing) {
+        existing.url = c.url;
+        existing.format = c.format;
+        existing.name = c.name;
+      } else {
+        state.cameras.set(c.id, c);
+      }
+      var fav = state.favorites.get(c.id);
+      if (fav) {
+        if (fav.url !== c.url || fav.name !== c.name) {
+          fav.url = c.url; fav.name = c.name; fav.format = c.format;
+          favDirty = true;
+        }
+      }
+    }
+    if (favDirty) saveFavorites();
+  }
+
+  async function loadCameras() {
+    if (state.region === 'fav') { renderList(); renderStatus(); return; }
+    var bbox = currentBbox();
+    if (!bbox) {
+      state.requestSeq++;
+      state.loading = false;
+      state.cameras.clear();
+      state.selectedId = null;
+      state.lastError = null;
+      state.typeErrors = { ex: null, its: null };
+      syncAll();
+      return;
+    }
+    var seq = ++state.requestSeq;
+    var types = state.typeFilter === 'all' ? ['ex', 'its'] : [state.typeFilter];
+    state.loading = true;
+    state.lastError = null;
+    renderStatus();
+    if (state.cameras.size === 0) renderList(); // 로딩 스켈레톤
+
+    var results = await Promise.all(types.map(function (t) {
+      return fetchOneType(t, bbox).then(
+        function (list) { return { type: t, ok: true, list: list }; },
+        function (err) { return { type: t, ok: false, err: err }; }
+      );
+    }));
+    if (seq !== state.requestSeq) return;
+
+    state.loading = false;
+    var okCount = 0;
+    var failed = [];
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      if (r.ok) {
+        okCount++;
+        state.typeErrors[r.type] = null;
+        mergeType(r.type, r.list, bbox);
+      } else {
+        state.typeErrors[r.type] = classifyError(r.err);
+        failed.push(r);
+      }
+    }
+    state.lastError = okCount === 0 ? classifyError(failed[0] && failed[0].err) : null;
+    if (okCount > 0) state.lastOkAt = Date.now();
+    syncAll();
+    if (okCount > 0 && failed.length) {
+      var names = failed.map(function (r) { return KIND_LABEL[r.type] || r.type; }).join('·');
+      toast(names + ' 목록을 일부 불러오지 못했어요');
+    }
+  }
+
+  function scheduleLoad() {
+    if (loadTimer) clearTimeout(loadTimer);
+    loadTimer = setTimeout(function () { loadTimer = null; loadCameras(); }, DEBOUNCE_MS);
+  }
+
+  function reloadAll() {
+    if (state.region === 'fav') {
+      toast('즐겨찾기 카메라는 열 때마다 최신 주소로 다시 연결해요');
+      return;
+    }
+    state.cameras.clear();
+    state.typeErrors = { ex: null, its: null };
+    state.lastError = null;
+    state.selectedId = null;
+    renderList(); renderStatus(); syncMarkers();
+    loadCameras();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 목록 (거리순 · 필터 · 검색)
+  // ---------------------------------------------------------------------------
+  function baseSource() {
+    if (state.region === 'fav') {
+      var favArr = [];
+      state.favorites.forEach(function (f) { favArr.push(getCam(f.id) || f); });
+      return favArr;
+    }
+    var arr = [];
+    state.cameras.forEach(function (c) { arr.push(c); });
+    return arr;
+  }
+
+  function applyTypeFilter(arr) {
+    if (state.typeFilter === 'all') return arr;
+    return arr.filter(function (c) { return c.kind === state.typeFilter; });
+  }
+
+  function listSource() {
+    var arr = applyTypeFilter(baseSource());
+    var q = state.search.trim().toLowerCase();
+    if (q) {
+      var terms = q.split(/\s+/);
+      arr = arr.filter(function (c) {
+        var n = c.name.toLowerCase();
+        for (var i = 0; i < terms.length; i++) {
+          if (n.indexOf(terms[i]) === -1) return false;
+        }
+        return true;
+      });
+    }
+    var origin = originPoint();
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      out.push({ cam: arr[i], d: haversineKm(origin.lat, origin.lng, arr[i].lat, arr[i].lng) });
+    }
+    out.sort(function (a, b) { return a.d - b.d; });
+    return out;
+  }
+
+  function markersSource() {
+    return applyTypeFilter(baseSource());
+  }
+
+  function buildItem(entry) {
+    var cam = entry.cam;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cam-item' + (cam.id === state.selectedId ? ' selected' : '');
+    btn.setAttribute('data-id', cam.id);
+
+    var dot = document.createElement('span');
+    dot.className = 'cam-dot ' + (cam.kind === 'ex' ? 'ex' : 'its');
+
+    var main = document.createElement('span');
+    main.className = 'cam-main';
+    var nm = document.createElement('span');
+    nm.className = 'cam-name';
+    nm.textContent = cam.name;
+    var sub = document.createElement('span');
+    sub.className = 'cam-sub';
+
+    var kind = document.createElement('span');
+    kind.className = 'cam-kind ' + (cam.kind === 'ex' ? 'ex' : 'its');
+    kind.textContent = KIND_LABEL[cam.kind] || '도로';
+    var sep1 = document.createElement('span');
+    sep1.className = 'sep';
+    sep1.textContent = '·';
+    var dist = document.createElement('span');
+    dist.textContent = formatDist(entry.d);
+    sub.appendChild(kind); sub.appendChild(sep1); sub.appendChild(dist);
+    if (cam.format) {
+      var sep2 = document.createElement('span');
+      sep2.className = 'sep';
+      sep2.textContent = '·';
+      var fmt = document.createElement('span');
+      fmt.textContent = cam.format;
+      sub.appendChild(sep2); sub.appendChild(fmt);
+    }
+    main.appendChild(nm); main.appendChild(sub);
+    btn.appendChild(dot); btn.appendChild(main);
+    if (state.favorites.has(cam.id)) {
+      var star = document.createElement('span');
+      star.className = 'cam-star';
+      star.textContent = '★';
+      btn.appendChild(star);
+    }
+    btn.addEventListener('click', function () { openPlayer(cam.id); });
+    return btn;
+  }
+
+  function buildState(icon, title, body, extra) {
+    var box = document.createElement('div');
+    box.className = 'state';
+    var ic = document.createElement('div');
+    ic.className = 'st-icon';
+    ic.textContent = icon;
+    var st = document.createElement('strong');
+    st.textContent = title;
+    var p = document.createElement('p');
+    p.textContent = body;
+    box.appendChild(ic); box.appendChild(st); box.appendChild(p);
+    if (extra) box.appendChild(extra);
+    return box;
+  }
+
+  function buildErrorState(e) {
+    var actions = document.createElement('div');
+    actions.className = 'st-actions';
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn';
+    retry.textContent = '↻ 다시 시도';
+    retry.addEventListener('click', function () { loadCameras(); });
+    actions.appendChild(retry);
+    if (e.keyIssue) {
+      var kb = document.createElement('button');
+      kb.type = 'button';
+      kb.className = 'btn ghost';
+      kb.textContent = '⚙️ API 키 설정';
+      kb.addEventListener('click', openSettings);
+      actions.appendChild(kb);
+    }
+    var icon = e.keyIssue ? '🔑' : (e.timeout ? '⏱️' : '📡');
+    return buildState(icon, e.title, e.body, actions);
+  }
+
+  function buildWarnBanner(failedTypes) {
+    var d = document.createElement('div');
+    d.className = 'warn-banner';
+    var msg = document.createElement('span');
+    var label = failedTypes.map(function (t) { return KIND_LABEL[t] || t; }).join('·');
+    var sample = state.typeErrors[failedTypes[0]];
+    msg.textContent = label + ' 목록을 불러오지 못했어요' + (sample && sample.keyIssue ? ' (API 키 확인)' : '');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '다시 시도';
+    btn.addEventListener('click', function () { loadCameras(); });
+    d.appendChild(msg); d.appendChild(btn);
+    return d;
+  }
+
+  function buildSkeleton() {
+    var d = document.createElement('div');
+    d.className = 'cam-skel';
+    d.innerHTML = '<span class="sk-dot"></span><span class="sk-lines"><span class="sk-l1"></span><span class="sk-l2"></span></span>';
+    return d;
+  }
+
+  function renderList() {
+    var entries = listSource();
+    var total = entries.length;
+    var q = state.search.trim();
+
+    var title = '가까운 순';
+    if (q) title = '‘' + q + '’ 검색 결과';
+    else if (state.region === 'fav') title = '★ 즐겨찾기';
+    else if (state.region === 'nearby') title = '📍 내 주변 · 가까운 순';
+    else if (state.region && REGIONS[state.region]) title = REGIONS[state.region].name + ' · 가까운 순';
+    els.listTitle.textContent = title;
+    els.listCount.textContent = total > 0 ? total.toLocaleString('ko-KR') + '대' : '';
+
+    var failedTypes = [];
+    ['ex', 'its'].forEach(function (t) {
+      if (state.typeFilter !== 'all' && state.typeFilter !== t) return;
+      if (state.region !== 'fav' && state.typeErrors[t]) failedTypes.push(t);
+    });
+
+    var frag = document.createDocumentFragment();
+
+    if (state.region === 'fav' && state.favorites.size === 0) {
+      frag.appendChild(buildState('★', '아직 즐겨찾기가 없어요', '카메라를 열고 ☆ 즐겨찾기를 누르면 여기에 모아 볼 수 있어요.'));
+    } else if (state.lastError && state.region !== 'fav') {
+      frag.appendChild(buildErrorState(state.lastError));
+    } else if (state.loading && total === 0 && state.region !== 'fav') {
+      for (var s = 0; s < 5; s++) frag.appendChild(buildSkeleton());
+    } else if (total === 0) {
+      if (q) {
+        frag.appendChild(buildState('🔍', '‘' + q + '’와 일치하는 카메라가 없어요', '다른 검색어를 입력하거나, 지도를 옮겨 카메라를 더 불러와 보세요.'));
+      } else if (state.region === 'fav') {
+        frag.appendChild(buildState('★', '조건에 맞는 즐겨찾기가 없어요', '다른 필터를 골라 보세요.'));
+      } else if (!currentBbox()) {
+        frag.appendChild(buildState('🗺️', '대한민국 영역 밖이에요', '지도를 대한민국 안으로 옮기거나 위의 지역 버튼을 눌러 주세요.'));
+      } else {
+        frag.appendChild(buildState('📡', '이 지역에는 실시간 CCTV가 없어요', '지도를 조금 옮기거나 ↻ 새로고침을 눌러 보세요. 고속도로/국도 필터를 바꿔 봐도 좋아요.'));
+      }
+    } else {
+      if (failedTypes.length) frag.appendChild(buildWarnBanner(failedTypes));
+      var n = Math.min(total, LIST_CAP);
+      for (var i = 0; i < n; i++) frag.appendChild(buildItem(entries[i]));
+      if (total > LIST_CAP) {
+        var more = document.createElement('div');
+        more.className = 'list-more';
+        more.textContent = '가까운 ' + LIST_CAP + '대만 표시 중 · 검색하거나 지도를 확대해 보세요';
+        frag.appendChild(more);
+      }
+    }
+    els.list.textContent = '';
+    els.list.appendChild(frag);
+  }
+
+  function updateSelectedInList() {
+    var items = els.list.querySelectorAll('.cam-item');
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('selected', items[i].getAttribute('data-id') === state.selectedId);
+    }
+  }
+
+  function renderStatus() {
+    els.countPill.classList.toggle('error', !!state.lastError && !state.loading);
+    if (state.loading) {
+      els.countText.textContent = '불러오는 중…';
+    } else if (state.lastError) {
+      els.countText.textContent = '연결 오류';
+    } else {
+      var n = 0;
+      state.cameras.forEach(function (c) {
+        if (state.typeFilter === 'all' || c.kind === state.typeFilter) n++;
+      });
+      els.countText.textContent = n.toLocaleString('ko-KR') + '대';
+    }
+    els.reloadBtn.classList.toggle('spinning', !!state.loading);
+  }
+
+  function renderSegmented() {
+    var btns = els.typeSeg.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-type') === state.typeFilter);
+    }
+  }
+
+  function renderPills() {
+    var btns = els.regionPills.querySelectorAll('.pill');
+    for (var i = 0; i < btns.length; i++) {
+      var r = btns[i].getAttribute('data-region');
+      var on = false;
+      if (r === 'fav') {
+        on = state.region === 'fav';
+        btns[i].textContent = '★ 즐겨찾기' + (state.favorites.size ? ' ' + state.favorites.size : '');
+      } else {
+        on = state.region === r;
+      }
+      btns[i].classList.toggle('on', on);
+    }
+  }
+
+  function renderFavButton() {
+    var on = !!(state.current && state.favorites.has(state.current.id));
+    els.favBtn.classList.toggle('on', on);
+    els.favLabel.textContent = on ? '즐겨찾기됨' : '즐겨찾기';
+  }
+
+  function syncAll() {
+    syncMarkers();
+    renderList();
+    renderStatus();
+    renderPills();
+    renderFavButton();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 지도 (Leaflet)
+  // ---------------------------------------------------------------------------
+  function leafletCssOk() {
+    var probe = document.createElement('div');
+    probe.className = 'leaflet-container';
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:8px;height:8px;';
+    document.body.appendChild(probe);
+    var ov = '';
+    try { ov = window.getComputedStyle(probe).overflow; } catch (e) {}
+    document.body.removeChild(probe);
+    return ov === 'hidden';
+  }
+
+  function markerStyle(cam, selected) {
+    var base = cam.kind === 'ex' ? COLORS.ex : COLORS.its;
+    if (selected) {
+      return { radius: 9.5, fillColor: base, color: COLORS.blue, weight: 3.5, opacity: 1, fillOpacity: 1 };
+    }
+    return { radius: 6.5, fillColor: base, color: '#FFFFFF', weight: 2, opacity: 1, fillOpacity: 0.95 };
+  }
+
+  function showMapToast(key, msg) {
+    els.mapToast.textContent = msg;
+    els.mapToast.setAttribute('data-key', key);
+    els.mapToast.hidden = false;
+    if (mapToastTimer) clearTimeout(mapToastTimer);
+    mapToastTimer = setTimeout(function () { els.mapToast.hidden = true; }, 5600);
+  }
+  function hideMapToast(key) {
+    if (els.mapToast.getAttribute('data-key') === key) els.mapToast.hidden = true;
+  }
+
+  function addTiles(map) {
+    var t = { errors: 0, ok: 0, switched: false, failed: false };
+    var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+    var carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19 });
+
+    function onLoad() {
+      t.ok++;
+      if (t.failed) { t.failed = false; hideMapToast('tiles'); }
+    }
+    osm.on('tileload', onLoad);
+    carto.on('tileload', onLoad);
+    osm.on('tileerror', function () {
+      t.errors++;
+      if (!t.switched && t.ok === 0 && t.errors >= 4) {
+        t.switched = true;
+        map.removeLayer(osm);
+        carto.addTo(map);
+      } else if (t.switched && t.ok === 0 && t.errors >= 10) {
+        t.failed = true;
+        showMapToast('tiles', '지도 배경을 불러오지 못했어요. 카메라 위치와 목록은 그대로 볼 수 있어요.');
+      }
+    });
+    carto.on('tileerror', function () {
+      if (!t.switched) return;
+      t.errors++;
+      if (t.ok === 0 && t.errors >= 10) {
+        t.failed = true;
+        showMapToast('tiles', '지도 배경을 불러오지 못했어요. 카메라 위치와 목록은 그대로 볼 수 있어요.');
+      }
+    });
+    osm.addTo(map);
+  }
+
+  function initMap() {
+    if (typeof L === 'undefined' || !L.map) return false;
+    if (!leafletCssOk()) return false;
+    try {
+      var map = L.map('map', {
+        zoomControl: false,
+        attributionControl: false,
+        preferCanvas: true,
+        minZoom: 6,
+        maxZoom: 17
+      }).setView([state.view.lat, state.view.lng], state.view.zoom);
+
+      L.control.zoom({ position: 'topright', zoomInTitle: '확대', zoomOutTitle: '축소' }).addTo(map);
+      L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map)
+        .addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors');
+      addTiles(map);
+
+      map.on('moveend', function () {
+        var c = map.getCenter();
+        state.view = { lat: c.lat, lng: c.lng, zoom: map.getZoom() };
+        renderList();
+        if (state.region !== 'fav') scheduleLoad();
+      });
+      map.on('dragstart', function () {
+        if (state.region && state.region !== 'fav') {
+          state.region = null;
+          renderPills();
+        }
+      });
+
+      state.map = map;
+      state.mapReady = true;
+      state.markerLayer = L.layerGroup().addTo(map);
+
+      // 저장해 둔 즐겨찾기 중 지금 화면에 있는 카메라는 지도에 ★ 로 먼저 표시해 둔다
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function showMapFallback() {
+    els.mapFallback.hidden = false;
+    els.mapLegend.hidden = true;
+    els.mapToast.hidden = true;
+  }
+
+  function syncMarkers() {
+    if (!state.mapReady || !state.map) return;
+    var want = new Map();
+    var cams = markersSource();
+    for (var i = 0; i < cams.length; i++) want.set(cams[i].id, cams[i]);
+
+    state.markers.forEach(function (m, id) {
+      if (!want.has(id)) {
+        state.map.removeLayer(m);
+        state.markers.delete(id);
+      }
+    });
+
+    want.forEach(function (cam, id) {
+      var sel = (id === state.selectedId);
+      var m = state.markers.get(id);
+      if (!m) {
+        m = L.circleMarker([cam.lat, cam.lng], markerStyle(cam, sel));
+        m.on('click', function () { openPlayer(id); });
+        m.addTo(state.map);
+        state.markers.set(id, m);
+        m._k = cam.kind;
+        m._sel = sel;
+      } else {
+        if (m._sel !== sel || m._k !== cam.kind) {
+          m.setStyle(markerStyle(cam, sel));
+          m._sel = sel;
+          m._k = cam.kind;
+        }
+        var ll = m.getLatLng();
+        if (ll.lat !== cam.lat || ll.lng !== cam.lng) m.setLatLng([cam.lat, cam.lng]);
+      }
+    });
+
+    if (state.selectedId) {
+      var sm = state.markers.get(state.selectedId);
+      if (sm) { try { sm.bringToFront(); } catch (e) {} }
+    }
+  }
+
+  function showUserMarker(lat, lng, accuracy) {
+    if (!state.mapReady || !state.map) return;
+    try {
+      if (!state.userMarker) {
+        var icon = L.divIcon({ className: '', html: '<div class="user-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
+        state.userMarker = L.marker([lat, lng], { icon: icon, interactive: false, keyboard: false }).addTo(state.map);
+        state.userCircle = L.circle([lat, lng], {
+          radius: Math.min(Math.max(accuracy || 150, 60), 2000),
+          stroke: false, fillColor: COLORS.blue, fillOpacity: 0.1, interactive: false
+        }).addTo(state.map);
+      } else {
+        state.userMarker.setLatLng([lat, lng]);
+        state.userCircle.setLatLng([lat, lng]);
+        state.userCircle.setRadius(Math.min(Math.max(accuracy || 150, 60), 2000));
+      }
+    } catch (e) {}
+  }
+
+  function goTo(lat, lng, zoom) {
+    if (state.region === 'fav') { state.region = null; renderPills(); }
+    state.view = { lat: lat, lng: lng, zoom: zoom };
+    if (state.mapReady && state.map) {
+      try { state.map.setView([lat, lng], zoom, { animate: false }); } catch (e) {}
+    }
+    renderList();
+    scheduleLoad();
+  }
+
+  function fitFavorites() {
+    var favs = [];
+    state.favorites.forEach(function (f) { favs.push(getCam(f.id) || f); });
+    if (!favs.length) { renderList(); return; }
+    if (state.mapReady && state.map) {
+      try {
+        if (favs.length === 1) {
+          state.map.setView([favs[0].lat, favs[0].lng], Math.max(state.view.zoom, 12), { animate: false });
+        } else {
+          var bounds = L.latLngBounds(favs.map(function (f) { return [f.lat, f.lng]; }));
+          state.map.fitBounds(bounds.pad(0.25), { maxZoom: 12, animate: false });
+        }
+      } catch (e) {}
+    } else if (favs.length === 1) {
+      state.view = { lat: favs[0].lat, lng: favs[0].lng, zoom: Math.max(state.view.zoom, 12) };
+    }
+    renderList();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 지역 버튼 · 내 주변(GPS)
+  // ---------------------------------------------------------------------------
+  function onRegionClick(region) {
+    if (region === 'fav') {
+      if (state.region === 'fav') {
+        state.region = null;
+        renderPills();
+        renderList(); syncMarkers(); renderStatus();
+        scheduleLoad();
+      } else {
+        state.region = 'fav';
+        renderPills();
+        renderList(); syncMarkers(); renderStatus();
+        fitFavorites();
+        if (state.favorites.size === 0) toast('아직 즐겨찾기가 없어요. 카메라를 열고 ☆를 눌러 보세요');
+      }
+      return;
+    }
+    if (region === 'nearby') { locateUser(); return; }
+    var r = REGIONS[region];
+    if (!r) return;
+    state.region = region;
+    renderPills();
+    goTo(r.lat, r.lng, r.zoom);
+  }
+
+  function locateUser() {
+    if (!navigator.geolocation) { toast('이 기기에서는 위치 기능을 사용할 수 없어요'); return; }
+    var btn = els.locateBtn;
+    btn.classList.add('spinning');
+    var finished = false;
+    function done() { if (finished) return; finished = true; btn.classList.remove('spinning'); }
+    var guard = setTimeout(function () {
+      if (finished) return;
+      done();
+      toast('위치를 확인하는 데 오래 걸려요. 실내라면 잠시 후 다시 눌러 주세요');
+    }, 16000);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      clearTimeout(guard);
+      done();
+      var lat = pos.coords.latitude, lng = pos.coords.longitude;
+      state.userPos = { lat: lat, lng: lng, accuracy: pos.coords.accuracy };
+      state.region = 'nearby';
+      renderPills();
+      showUserMarker(lat, lng, pos.coords.accuracy);
+      goTo(lat, lng, 12);
+    }, function (err) {
+      clearTimeout(guard);
+      done();
+      var msg = '위치 정보를 가져오지 못했어요';
+      if (err && err.code === 1) msg = '위치 권한이 꺼져 있어요. 설정에서 이 앱의 위치 권한을 허용해 주세요';
+      else if (err && err.code === 3) msg = '위치를 확인하는 데 시간이 걸려요. 잠시 후 다시 눌러 주세요';
+      toast(msg);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 검색
+  // ---------------------------------------------------------------------------
+  function setSearchOpen(open) {
+    state.searchOpen = open;
+    els.searchRow.hidden = !open;
+    els.searchBtn.classList.toggle('on', open);
+    if (open) {
+      setTimeout(function () { try { els.searchInput.focus(); } catch (e) {} }, 60);
+    } else {
+      try { els.searchInput.blur(); } catch (e) {}
+      if (state.search) {
+        state.search = '';
+        els.searchInput.value = '';
+        els.searchClear.hidden = true;
+        renderList();
+      }
+    }
+  }
+
+  function applySearch() {
+    state.search = els.searchInput.value || '';
+    els.searchClear.hidden = !state.search;
+    renderList();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 재생 (hls.js → 네이티브 HLS → 오류 안내)
+  // ---------------------------------------------------------------------------
+  function showVideoOverlay(mode, title, sub) {
+    els.videoOverlay.hidden = false;
+    els.voSpinner.hidden = (mode !== 'loading');
+    els.voTitle.textContent = title || '';
+    els.voSub.textContent = sub || '';
+    els.voRetry.hidden = (mode !== 'error');
+  }
+  function hideVideoOverlay() { els.videoOverlay.hidden = true; }
+
+  function stopPlayback() {
+    playToken++;
+    if (hlsInstance) {
+      try { hlsInstance.destroy(); } catch (e) {}
+      hlsInstance = null;
+    }
+    var v = els.video;
+    try { v.pause(); } catch (e) {}
+    try { v.removeAttribute('src'); v.load(); } catch (e) {}
+  }
+
+  function failPlayback(token, info) {
+    if (token !== playToken) return;
+    if (hlsInstance) {
+      try { hlsInstance.destroy(); } catch (e) {}
+      hlsInstance = null;
+    }
+    showVideoOverlay('error', info.title, info.sub);
+  }
+
+  function playStream(cam, token, url, alreadyRefreshed) {
+    if (token !== playToken) return;
+    els.btnExternal.href = url;
+
+    if (window.Hls && typeof window.Hls === 'function' && Hls.isSupported()) {
+      var hls = new Hls(HLS_CONFIG);
+      hlsInstance = hls;
+      var recoveredMedia = false;
+
+      hls.on(Hls.Events.MANIFEST_PARSED, function () {
+        if (token !== playToken) return;
+        try {
+          var p = els.video.play();
+          if (p && p.catch) {
+            p.catch(function () { hideVideoOverlay(); }); // 자동 재생이 막히면 컨트롤의 ▶를 누르게 둔다
+          }
+        } catch (e) { hideVideoOverlay(); }
+      });
+
+      hls.on(Hls.Events.ERROR, function (evt, data) {
+        if (token !== playToken || !data || !data.fatal) return;
+        var code = data.response && data.response.code;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if ((code === 401 || code === 403 || code === 404) && !alreadyRefreshed) {
+            retryWithFreshUrl(cam, token, code);
+            return;
+          }
+          failPlayback(token, {
+            title: code ? ('영상 서버 오류 (' + code + ')') : '영상 서버에 연결하지 못했어요',
+            sub: '스트림이 끊겼거나 통신 상태가 불안정할 수 있어요. ↻ 다시 연결을 눌러 보세요.'
+          });
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          if (!recoveredMedia) {
+            recoveredMedia = true;
+            try { hls.recoverMediaError(); return; } catch (e) {}
+          }
+          failPlayback(token, { title: '영상을 재생하지 못했어요', sub: '스트림 형식이 이 기기에서 지원되지 않거나 일시적인 오류일 수 있어요.' });
+        } else {
+          failPlayback(token, { title: '영상을 재생하지 못했어요', sub: '잠시 후 ↻ 다시 연결을 눌러 주세요.' });
+        }
+      });
+
+      try {
+        hls.loadSource(url);
+        hls.attachMedia(els.video);
+      } catch (e) {
+        failPlayback(token, { title: '영상을 재생하지 못했어요', sub: '잠시 후 ↻ 다시 연결을 눌러 주세요.' });
+      }
+      return;
+    }
+
+    // hls.js를 못 불러왔을 때: 브라우저 기본 HLS 재생 시도
+    var canNative = els.video.canPlayType('application/vnd.apple.mpegurl') || els.video.canPlayType('application/x-mpegURL');
+    if (canNative) {
+      els.video.addEventListener('error', function () {
+        failPlayback(token, { title: '영상을 재생하지 못했어요', sub: '외부 앱에서 열기로 재생해 보거나 ↻ 다시 연결을 눌러 보세요.' });
+      }, { once: true });
+      els.video.addEventListener('loadedmetadata', function () {
+        if (token === playToken) hideVideoOverlay();
+      }, { once: true });
+      els.video.src = url;
+      try {
+        var p2 = els.video.play();
+        if (p2 && p2.catch) p2.catch(function () {});
+      } catch (e2) {}
+      return;
+    }
+    failPlayback(token, { title: '이 기기에서는 영상을 재생할 수 없어요', sub: 'HLS 재생 모듈을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.' });
+  }
+
+  function retryWithFreshUrl(cam, token, code) {
+    showVideoOverlay('loading', '영상 주소를 새로 받는 중…', '재생 주소가 만료되어 새 주소로 다시 연결합니다');
+    refreshCameraUrl(cam).then(function (fresh) {
+      if (token !== playToken) return;
+      if (fresh && fresh.url) {
+        playStream(fresh, token, fresh.url, true);
+      } else {
+        failPlayback(token, {
+          title: code ? ('영상 서버 오류 (' + code + ')') : '영상 서버에 연결하지 못했어요',
+          sub: '재생 주소를 새로 받지 못했습니다. 잠시 후 ↻ 다시 연결을 눌러 주세요.'
+        });
+      }
+    }, function () {
+      if (token !== playToken) return;
+      failPlayback(token, { title: '영상 서버에 연결하지 못했어요', sub: '재생 주소를 새로 받지 못했습니다. 잠시 후 ↻ 다시 연결을 눌러 주세요.' });
+    });
+  }
+
+  // ITS 서명 URL이 만료됐을 수 있어, 카메라 주변을 아주 좁게 다시 조회해 새 주소를 받는다
+  function refreshCameraUrl(cam) {
+    var bbox = {
+      minLng: Math.max(124.0, cam.lng - 0.01), maxLng: Math.min(132.0, cam.lng + 0.01),
+      minLat: Math.max(33.0, cam.lat - 0.01), maxLat: Math.min(39.5, cam.lat + 0.01)
+    };
+    return fetchOneType(cam.kind === 'ex' ? 'ex' : 'its', bbox, 8000).then(function (list) {
+      var found = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === cam.id) { found = list[i]; break; }
+      }
+      if (!found) {
+        for (var j = 0; j < list.length; j++) {
+          if (list[j].name === cam.name && haversineKm(cam.lat, cam.lng, list[j].lat, list[j].lng) < 0.25) {
+            found = list[j]; break;
+          }
+        }
+      }
+      if (found) {
+        var inStore = state.cameras.get(cam.id);
+        if (inStore) { inStore.url = found.url; }
+        var fav = state.favorites.get(cam.id);
+        if (fav) { fav.url = found.url; saveFavorites(); }
+        if (state.current && state.current.id === cam.id) { state.current.url = found.url; }
+        els.btnExternal.href = found.url;
+        return found;
+      }
+      return null;
+    });
+  }
+
+  function startPlayback(cam, refreshUrl) {
+    stopPlayback();
+    var token = playToken;
+    els.btnExternal.href = cam.url;
+    showVideoOverlay('loading', '영상 연결 중…', '수 초~수십 초 지연될 수 있어요');
+    if (refreshUrl) {
+      refreshCameraUrl(cam).then(function (fresh) {
+        if (token !== playToken) return;
+        var c = fresh || getCam(cam.id) || cam;
+        els.btnExternal.href = c.url;
+        playStream(c, token, c.url, true);
+      }, function () {
+        if (token !== playToken) return;
+        playStream(cam, token, cam.url, true);
+      });
+    } else {
+      playStream(cam, token, cam.url, false);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 재생 시트 열기/닫기
+  // ---------------------------------------------------------------------------
+  function openPlayer(camId) {
+    var cam = getCam(camId);
+    if (!cam) return;
+    state.current = cam;
+    state.selectedId = cam.id;
+    els.playerKind.textContent = KIND_LABEL[cam.kind] || '도로';
+    els.playerKind.className = 'badge ' + (cam.kind === 'ex' ? 'ex' : 'its');
+    els.playerTitle.textContent = cam.name;
+    els.playerFormat.textContent = (cam.format ? cam.format : 'HLS') + ' · 실시간 스트림';
+    els.playerCoord.textContent = cam.lat.toFixed(4) + ', ' + cam.lng.toFixed(4);
+    renderFavButton();
+    els.playerOverlay.hidden = false;
+    syncMarkers();
+    updateSelectedInList();
+    startPlayback(cam, false);
+  }
+
+  function closePlayer(keepSelection) {
+    stopPlayback();
+    els.playerOverlay.hidden = true;
+    state.current = null;
+    if (!keepSelection) state.selectedId = null;
+    syncMarkers();
+    updateSelectedInList();
+    renderFavButton();
+  }
+
+  function toggleFavorite() {
+    var cam = state.current;
+    if (!cam) return;
+    if (state.favorites.has(cam.id)) {
+      state.favorites.delete(cam.id);
+      toast('즐겨찾기에서 뺐어요');
+    } else {
+      state.favorites.set(cam.id, {
+        id: cam.id, name: cam.name, url: cam.url, lat: cam.lat, lng: cam.lng, kind: cam.kind, format: cam.format
+      });
+      toast('즐겨찾기에 추가했어요');
+    }
+    saveFavorites();
+    renderFavButton();
+    renderPills();
+    renderList();
+    syncMarkers();
+  }
+
+  function focusCameraOnMap() {
+    var cam = state.current;
+    if (!cam) return;
+    closePlayer(true);
+    state.selectedId = cam.id;
+    if (state.region === 'fav') { state.region = null; renderPills(); }
+    goTo(cam.lat, cam.lng, Math.max(state.view.zoom, 12));
+    syncMarkers();
+    toast('지도에서 카메라 위치를 표시했어요');
+  }
+
+  // ---------------------------------------------------------------------------
+  // API 키 설정
+  // ---------------------------------------------------------------------------
+  function updateKeyStatus() {
+    var personal = state.apiKey !== DEFAULT_API_KEY;
+    els.keyStatus.textContent = personal ? '개인 API 키를 사용 중이에요.' : '지금은 기본 키(test)로 불러오고 있어요.';
+    els.keyStatus.classList.toggle('personal', personal);
+  }
+
+  function openSettings() {
+    els.settingsOverlay.hidden = false;
+    els.apiKeyInput.value = state.apiKey === DEFAULT_API_KEY ? '' : state.apiKey;
+    els.apiKeyInput.placeholder = state.apiKey === DEFAULT_API_KEY ? 'test (기본 키 사용 중)' : 'test';
+    updateKeyStatus();
+  }
+
+  function closeSettings() {
+    els.settingsOverlay.hidden = true;
+    try { els.apiKeyInput.blur(); } catch (e) {}
+  }
+
+  function applyNewApiKey(newKey) {
+    state.apiKey = newKey || DEFAULT_API_KEY;
+    writeApiKey(state.apiKey);
+    closeSettings();
+    state.cameras.clear();
+    state.selectedId = null;
+    state.typeErrors = { ex: null, its: null };
+    state.lastError = null;
+    renderList(); renderStatus(); syncMarkers();
+    toast(state.apiKey === DEFAULT_API_KEY ? '기본 키(test)로 다시 불러옵니다' : '새 API 키로 다시 불러옵니다');
+    if (state.region === 'fav') state.region = null;
+    renderPills();
+    loadCameras();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 토스트 · 뒤로 가기
+  // ---------------------------------------------------------------------------
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.remove('hide');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.add('hide'); }, 2600);
+  }
+
+  window.__handleBack = function () {
+    try {
+      if (!els.playerOverlay.hidden) { closePlayer(); return true; }
+      if (!els.settingsOverlay.hidden) { closeSettings(); return true; }
+      if (state.searchOpen) { setSearchOpen(false); return true; }
+    } catch (e) {}
+    return false;
+  };
+
+  // ---------------------------------------------------------------------------
+  // 이벤트 연결
+  // ---------------------------------------------------------------------------
+  function bindEvents() {
+    els.searchBtn.addEventListener('click', function () { setSearchOpen(!state.searchOpen); });
+    els.settingsBtn.addEventListener('click', openSettings);
+
+    els.regionPills.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-region]') : null;
+      if (b) onRegionClick(b.getAttribute('data-region'));
+    });
+
+    els.typeSeg.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-type]') : null;
+      if (b) setTypeFilter(b.getAttribute('data-type'));
+    });
+
+    els.reloadBtn.addEventListener('click', reloadAll);
+    els.locateBtn.addEventListener('click', locateUser);
+    els.mapFallbackRetry.addEventListener('click', function () { location.reload(); });
+
+    els.searchInput.addEventListener('input', function () {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(applySearch, 90);
+    });
+    els.searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        if (searchTimer) clearTimeout(searchTimer);
+        applySearch();
+        try { els.searchInput.blur(); } catch (err) {}
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+      }
+    });
+    els.searchClear.addEventListener('click', function () {
+      els.searchInput.value = '';
+      applySearch();
+      try { els.searchInput.focus(); } catch (e) {}
+    });
+
+    // 재생 시트
+    els.playerClose.addEventListener('click', function () { closePlayer(); });
+    els.playerOverlay.addEventListener('click', function (e) {
+      if (e.target === els.playerOverlay) closePlayer();
+    });
+    els.favBtn.addEventListener('click', toggleFavorite);
+    els.reconnectBtn.addEventListener('click', function () {
+      if (state.current) startPlayback(state.current, true);
+    });
+    els.voRetry.addEventListener('click', function () {
+      if (state.current) startPlayback(state.current, true);
+    });
+    els.mapLocBtn.addEventListener('click', focusCameraOnMap);
+    els.video.addEventListener('playing', function () { hideVideoOverlay(); });
+
+    // 설정 모달
+    els.settingsCancel.addEventListener('click', closeSettings);
+    els.settingsOverlay.addEventListener('click', function (e) {
+      if (e.target === els.settingsOverlay) closeSettings();
+    });
+    els.settingsSave.addEventListener('click', function () {
+      applyNewApiKey((els.apiKeyInput.value || '').trim());
+    });
+    els.apiKeyInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        applyNewApiKey((els.apiKeyInput.value || '').trim());
+      }
+    });
+    els.settingsReset.addEventListener('click', function () { applyNewApiKey(DEFAULT_API_KEY); });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && window.__handleBack) window.__handleBack();
+    });
+  }
+
+  function setTypeFilter(t) {
+    if (t !== 'all' && t !== 'ex' && t !== 'its') return;
+    if (state.typeFilter === t) return;
+    state.typeFilter = t;
+    renderSegmented();
+    renderList();
+    renderStatus();
+    syncMarkers();
+    if (state.region !== 'fav') scheduleLoad();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 시작
+  // ---------------------------------------------------------------------------
+  function boot() {
+    cacheEls();
+    bindEvents();
+    renderSegmented();
+    renderPills();
+    renderFavButton();
+    var mapOk = initMap();
+    if (!mapOk) showMapFallback();
+    loadCameras();
+    // 확인·시험용
+    window.__cctv = { state: state, loadCameras: loadCameras, openPlayer: openPlayer, goTo: goTo };
+  }
+
+  if (document.readyState === 'complete') {
+    setTimeout(boot, 0);
+  } else {
+    window.addEventListener('load', function () { setTimeout(boot, 0); });
+  }
+})();
+</script>
+</body>
+</html>
